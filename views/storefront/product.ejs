@@ -1,0 +1,59 @@
+<% const v0 = variants.find(v => v.available) || variants[0]; const hasCompare = v0 && v0.compare_at_price > v0.price; %>
+<div class="wrap">
+  <div class="product">
+    <div class="gallery">
+      <div class="main"><% if (images.length) { %><img src="<%= images[0].url %>" alt="<%= p.title %>"><% } %></div>
+      <% if (images.length > 1) { %>
+        <div class="thumbs"><% images.forEach(function (img, i) { %><button type="button" class="<%= i === 0 ? 'active' : '' %>" data-src="<%= img.url %>" aria-label="Photo <%= i + 1 %>"><img src="<%= img.url %>" alt=""></button><% }) %></div>
+      <% } %>
+    </div>
+    <div class="p-info">
+      <% if (p.brand) { %><div class="muted small" style="margin-bottom:6px"><%= p.brand %></div><% } %>
+      <h1><%= p.title %></h1>
+      <div class="p-price">
+        <span class="price" data-price><%= money(v0 ? v0.price : 0, store.currency) %></span>
+        <span class="compare" data-compare><%= hasCompare ? money(v0.compare_at_price, store.currency) : '' %></span>
+        <span class="off" data-off><%= hasCompare ? Math.round((1 - v0.price / v0.compare_at_price) * 100) + '% off' : '' %></span>
+      </div>
+      <div class="p-tax"><%= Number(store.settings.prices_include_tax) || !Number(store.settings.tax_rate) ? 'Inclusive of all taxes' : 'GST added at checkout' %></div>
+
+      <form id="buy-form" method="post" action="<%= base %>/cart/add">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="variant_id" value="<%= v0 ? v0.id : '' %>">
+        <% p.options.forEach(function (o, i) { %>
+          <fieldset class="opt-group" style="border:0;padding:0;margin:0 0 18px">
+            <legend class="label" style="margin-bottom:8px"><%= o.name %></legend>
+            <div class="pills">
+              <% o.values.forEach(function (val) {
+                   const any = variants.some(v => v['option' + (i + 1)] === val && v.available); %>
+                <label class="pill <%= any ? '' : 'na' %>"><input type="radio" name="opt<%= i + 1 %>" value="<%= val %>" <%= v0 && v0['option' + (i + 1)] === val ? 'checked' : '' %>><span><%= val %></span></label>
+              <% }) %>
+            </div>
+          </fieldset>
+        <% }) %>
+        <div class="label" style="margin-bottom:8px">Quantity</div>
+        <div class="qty"><button type="button" data-step="-1" aria-label="Fewer">−</button><input name="qty" value="1" inputmode="numeric" aria-label="Quantity"><button type="button" data-step="1" aria-label="More">+</button></div>
+        <div class="buy-row">
+          <button class="btn btn-outline btn-lg" type="submit">Add to cart</button>
+          <button class="btn btn-brand btn-lg" type="submit" name="buy_now" value="1">Buy now</button>
+        </div>
+        <div class="stock-note"></div>
+      </form>
+
+      <ul class="assure">
+        <li><%- icon('delivery', 20) %>Delivery across India, tracked end to end</li>
+        <li><%- icon('payments', 20) %>Pay by UPI, card or Cash on Delivery</li>
+        <% if (waNumber) { %><li><%- icon('whatsapp', 20) %><a class="wa-link" href="https://wa.me/<%= waNumber %>?text=<%= encodeURIComponent('Hi, I have a question about ' + p.title) %>" target="_blank" rel="noopener">Ask a question on WhatsApp</a></li><% } %>
+      </ul>
+      <% if (p.description) { %><div class="p-desc rich"><%- richText(p.description) %></div><% } %>
+    </div>
+  </div>
+
+  <% if (related.length) { %>
+  <section class="section">
+    <div class="section-head"><h2>You may also like</h2></div>
+    <div class="grid"><% related.forEach(function (rp) { %><%- include('../partials/product-card', { p: rp }) %><% }) %></div>
+  </section>
+  <% } %>
+</div>
+<script type="application/json" id="variant-data"><%- jsonScript(variants) %></script>

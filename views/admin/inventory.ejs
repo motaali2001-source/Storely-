@@ -1,0 +1,35 @@
+<div class="page-head"><div><h1>Inventory</h1><div class="sub">Update stock for every product and variant in one place.</div></div></div>
+<section class="panel">
+  <nav class="tabs">
+    <a class="<%= !low ? 'active' : '' %>" href="/admin/inventory<%= qs({ q }) %>">All tracked items</a>
+    <a class="<%= low ? 'active' : '' %>" href="/admin/inventory<%= qs({ q, filter: 'low' }) %>">Low stock (<%= store.settings.low_stock_threshold %> or fewer)</a>
+  </nav>
+  <form class="filters" method="get">
+    <% if (low) { %><input type="hidden" name="filter" value="low"><% } %>
+    <input type="search" name="q" value="<%= q %>" placeholder="Search product or SKU" aria-label="Search inventory">
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <% if (rows.length) { %>
+  <form method="post" action="/admin/inventory">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th style="width:52px"></th><th>Product</th><th>SKU</th><th>Available</th><th style="width:130px">Set stock</th></tr></thead>
+      <tbody>
+      <% rows.forEach(function (v) { %>
+        <tr>
+          <td><% if (v.image) { %><img class="thumb-sm" src="<%= v.image %>" alt=""><% } %></td>
+          <td><a class="strong" href="/admin/products/<%= v.pid %>"><%= v.product_title %></a><% if (v.title !== 'Default') { %><div class="small muted"><%= v.title %></div><% } %></td>
+          <td class="small"><%= v.sku || '—' %></td>
+          <td class="num <%= v.inventory_qty <= 0 ? 'stock-out' : v.inventory_qty <= store.settings.low_stock_threshold ? 'stock-low' : '' %>"><%= v.inventory_qty %></td>
+          <td><input name="qty[v<%= v.id %>]" inputmode="numeric" placeholder="<%= v.inventory_qty %>" aria-label="New stock for <%= v.product_title %> <%= v.title %>" style="min-height:34px;padding:5px 8px"></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <div class="panel-foot spread"><span class="small muted">Only the boxes you fill in are changed.</span><button class="btn btn-primary" type="submit">Save stock</button></div>
+  </form>
+  <%- include('../partials/pager') %>
+  <% } else { %>
+    <div class="empty"><h3><%= low ? 'Nothing is running low' : 'No tracked items' %></h3><p><%= low ? 'Every product has healthy stock.' : 'Turn on "Track stock" on a product to manage it here.' %></p></div>
+  <% } %>
+</section>

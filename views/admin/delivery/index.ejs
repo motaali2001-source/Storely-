@@ -1,0 +1,32 @@
+<div class="page-head">
+  <div><h1>Delivery</h1><div class="sub">Every parcel on its way, with live courier status.</div></div>
+  <div class="flex">
+    <a class="btn" href="/admin/delivery/rates"><%- icon('settings', 16) %>Shipping rates</a>
+    <a class="btn" href="/admin/delivery/couriers"><%- icon('delivery', 16) %>Courier partners</a>
+  </div>
+</div>
+<% if (toShip) { %><div class="flash flash-info"><%- icon('alert', 18) %><div><strong><%= toShip %> order<%= toShip === 1 ? '' : 's' %></strong> waiting to be shipped. <a href="/admin/orders?tab=unfulfilled">Ship them now</a></div></div><% } %>
+<% if (!shiprocket) { %><div class="flash flash-warning"><%- icon('delivery', 18) %><div>Connect Shiprocket to book Delhivery, Blue Dart, Xpressbees and 20+ couriers from one place and get tracking updates automatically. <a href="/admin/delivery/couriers">Connect courier</a></div></div><% } %>
+<section class="panel">
+  <nav class="tabs">
+    <% Object.entries(tabs).forEach(function ([k, t]) { %><a class="<%= tab === k ? 'active' : '' %>" href="/admin/delivery<%= qs({ tab: k, q }) %>"><%= t.label %><span class="n"><%= counts[k] %></span></a><% }) %>
+  </nav>
+  <form class="filters" method="get"><input type="hidden" name="tab" value="<%= tab %>"><input type="search" name="q" value="<%= q %>" placeholder="AWB, order number or customer" aria-label="Search shipments"><button class="btn" type="submit">Search</button></form>
+  <% if (list.length) { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Order</th><th>Courier / AWB</th><th>Status</th><th class="hide-sm">Latest update</th><th>Payment</th></tr></thead>
+    <tbody><% list.forEach(function (s) { %>
+      <tr data-href="/admin/orders/<%= s.order_id %>#delivery">
+        <td><a class="strong" href="/admin/orders/<%= s.order_id %>#delivery">#<%= s.number %></a><div class="small muted"><%= s.customer_name %>, <%= s.address.city %></div></td>
+        <td><%= s.courier || 'Shiprocket' %><div class="small num"><%= s.awb || 'AWB pending' %></div></td>
+        <td><%- badge(SHIPMENT_STATUS, s.status) %></td>
+        <td class="hide-sm small"><%= s.last_event || '—' %><% if (s.last_location) { %><div class="muted"><%= s.last_location %></div><% } %><div class="muted"><%= timeAgo(s.updated_at) %></div></td>
+        <td class="small"><%= s.payment_method === 'cod' && s.payment_status !== 'paid' ? 'Collect ' + money(s.total, s.currency) : 'Prepaid' %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <%- include('../../partials/pager') %>
+  <% } else { %>
+    <div class="empty"><h3><%= tab === 'issues' ? 'No delivery problems' : 'No shipments here' %></h3><p><%= tab === 'issues' ? 'Failed deliveries and returns to origin will show up here.' : 'Ship an order from its order page to start tracking it.' %></p></div>
+  <% } %>
+</section>

@@ -1,0 +1,8 @@
+<a class="card" href="<%= base %>/products/<%= p.slug %>">
+  <div class="img">
+    <% if (p.image) { %><img src="<%= p.image %>" alt="<%= p.title %>" loading="lazy"><% } %>
+    <% if (!p.in_stock) { %><span class="sticker sold">Sold out</span><% } else if (p.compare_at && p.compare_at > p.price) { %><span class="sticker"><%= Math.round((1 - p.price / p.compare_at) * 100) %>% off</span><% } %>
+  </div>
+  <div class="t"><%= p.title %></div>
+  <div class="p"><span class="price"><%= money(p.price, store.currency) %></span><% if (p.compare_at && p.compare_at > p.price) { %><span class="compare"><%= money(p.compare_at, store.currency) %></span><% } %></div>
+</a>

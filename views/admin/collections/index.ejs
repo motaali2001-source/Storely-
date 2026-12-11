@@ -1,0 +1,23 @@
+<div class="page-head">
+  <div><h1>Collections</h1><div class="sub">Groups of products shown as menus and sections in your store.</div></div>
+  <a class="btn btn-primary" href="/admin/collections/new"><%- icon('plus', 16) %>Create collection</a>
+</div>
+<section class="panel">
+  <% if (collections.length) { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th style="width:56px"></th><th>Collection</th><th>Products</th><th class="hide-sm">On home page</th></tr></thead>
+    <tbody>
+    <% collections.forEach(function (c) { %>
+      <tr data-href="/admin/collections/<%= c.id %>">
+        <td><% if (c.image_url) { %><img class="thumb" src="<%= c.image_url %>" alt=""><% } else { %><span class="thumb" style="display:grid;place-items:center"><%- icon('collections', 18) %></span><% } %></td>
+        <td><a class="strong" href="/admin/collections/<%= c.id %>"><%= c.title %></a></td>
+        <td class="num"><%= c.product_count %></td>
+        <td class="hide-sm"><%= c.featured ? 'Yes' : 'No' %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } else { %>
+    <div class="empty"><h3>No collections yet</h3><p>Create collections like "Sarees", "Gifts under ₹999" or "New arrivals".</p><a class="btn btn-primary" href="/admin/collections/new">Create collection</a></div>
+  <% } %>
+</section>

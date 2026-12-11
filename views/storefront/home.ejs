@@ -1,0 +1,34 @@
+<% const t = store.theme; const mosaic = featured.filter(p => p.image).slice(0, 4); %>
+<section class="wrap hero">
+  <div>
+    <h1><%= t.hero_title || store.name %></h1>
+    <% if (t.hero_subtitle) { %><p><%= t.hero_subtitle %></p><% } %>
+    <a class="btn btn-brand btn-lg" href="<%= base %>/products"><%= t.hero_cta || 'Shop now' %></a>
+  </div>
+  <div class="hero-art">
+    <% if (t.hero_image) { %><img src="<%= t.hero_image %>" alt="">
+    <% } else if (mosaic.length >= 4) { %>
+      <div class="mosaic"><% mosaic.forEach(function (p) { %><a href="<%= base %>/products/<%= p.slug %>" aria-label="<%= p.title %>"><img src="<%= p.image %>" alt=""></a><% }) %></div>
+    <% } else if (mosaic.length) { %><img src="<%= mosaic[0].image %>" alt=""><% } %>
+  </div>
+</section>
+
+<% if (collections.length) { %>
+<section class="wrap section">
+  <div class="section-head"><h2>Shop by collection</h2></div>
+  <div class="collections">
+    <% collections.slice(0, 3).forEach(function (c) { %>
+      <a class="collection" href="<%= base %>/collections/<%= c.slug %>"><% if (c.image_url || c.cover) { %><img src="<%= c.image_url || c.cover %>" alt="" loading="lazy"><% } %><span><%= c.title %></span></a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<section class="wrap section">
+  <div class="section-head"><h2>Popular right now</h2><a href="<%= base %>/products">See everything</a></div>
+  <% if (featured.length) { %>
+    <div class="grid"><% featured.forEach(function (p) { %><%- include('../partials/product-card', { p }) %><% }) %></div>
+  <% } else { %>
+    <p class="muted">New products are on their way. Check back soon.</p>
+  <% } %>
+</section>

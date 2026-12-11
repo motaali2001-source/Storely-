@@ -1,0 +1,33 @@
+<div class="page-head"><div><h1>Plans & pricing</h1><div class="sub">Shown on the pricing page and in every merchant's billing page. New stores start with a 14-day Basic trial.</div></div></div>
+<% plans.forEach(function (p) { %>
+  <form class="panel" method="post" action="/superadmin/plans/<%= p.id %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="panel-head"><h2><%= p.name %> <span class="small muted" style="font-stretch:100%">(<%= p.code %>)</span></h2><span class="small muted"><%= p.store_count %> store<%= p.store_count === 1 ? '' : 's' %></span></div>
+    <div class="panel-body">
+      <div class="row">
+        <div class="field"><label>Name</label><input name="name" value="<%= p.name %>" required></div>
+        <div class="field"><label>Price per month (₹)</label><input name="price" inputmode="decimal" value="<%= toRupees(p.price) %>"></div>
+        <div class="field"><label>Product limit</label><input name="product_limit" inputmode="numeric" value="<%= p.product_limit || '' %>" placeholder="Unlimited"></div>
+        <div class="field"><label>Order on pricing page</label><input name="sort_order" inputmode="numeric" value="<%= p.sort_order %>"></div>
+      </div>
+      <div class="field"><label>Features (one per line)</label><textarea name="features" rows="4"><%= p.features.join('\n') %></textarea></div>
+      <label class="check"><input type="checkbox" name="active" value="1" <%= p.active ? 'checked' : '' %>> Offered to merchants</label>
+    </div>
+    <div class="panel-foot flex"><button class="btn btn-primary" type="submit">Save plan</button><% if (!p.store_count) { %><button class="btn btn-danger" type="submit" formaction="/superadmin/plans/<%= p.id %>/delete" data-confirm="Delete the <%= p.name %> plan?">Delete</button><% } %></div>
+  </form>
+<% }) %>
+<form class="panel" method="post" action="/superadmin/plans">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="panel-head"><h2>Add a plan</h2></div>
+  <div class="panel-body">
+    <div class="row">
+      <div class="field"><label>Name</label><input name="name" required placeholder="Business"></div>
+      <div class="field"><label>Code</label><input name="code" placeholder="business"></div>
+      <div class="field"><label>Price per month (₹)</label><input name="price" inputmode="decimal" placeholder="2999"></div>
+      <div class="field"><label>Product limit</label><input name="product_limit" inputmode="numeric" placeholder="Unlimited"></div>
+    </div>
+    <div class="field"><label>Features (one per line)</label><textarea name="features" rows="3"></textarea></div>
+    <input type="hidden" name="active" value="1"><input type="hidden" name="sort_order" value="9">
+    <button class="btn btn-primary" type="submit">Add plan</button>
+  </div>
+</form>

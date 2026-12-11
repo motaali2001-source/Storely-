@@ -1,0 +1,103 @@
+<%
+  const a = order.shipping_address;
+  const ended = ['cancelled', 'returned'].includes(order.status);
+  const ship = order.shipments.find(s => s.status !== 'cancelled');
+  const fill = step <= 0 ? 0 : (step / (steps.length - 1)) * 80;
+%>
+<div class="wrap">
+  <article class="label-card">
+    <div class="barcode" aria-hidden="true"></div>
+    <% if (placed && !ended) { %>
+      <div class="thanks"><%- icon('check', 24) %><div><strong>Thank you, <%= (order.customer_name || '').split(' ')[0] %>! Your order is confirmed.</strong><br><span class="small muted">We have sent the details to <%= order.email %><%= order.whatsapp_opt_in ? ' and will update you on WhatsApp' : '' %>.</span></div></div>
+    <% } %>
+    <div class="label-top">
+      <div>
+        <div class="small muted"><%= store.name %></div>
+        <h1>Order #<%= order.number %></h1>
+        <div class="small muted">Placed <%= fmtDateTime(order.created_at, store.settings.timezone) %></div>
+      </div>
+      <div class="t-right">
+        <div class="small muted">Ship to</div>
+        <div class="strong"><%= order.customer_name %></div>
+        <div class="small"><%= a.city %>, <%= a.state %> <%= a.pincode %></div>
+      </div>
+    </div>
+
+    <% if (order.status === 'pending_payment') { %>
+      <div class="label-sec">
+        <h2>Payment pending</h2>
+        <p class="muted">Your order is saved but we have not received the payment yet.</p>
+        <a class="btn btn-brand btn-lg" href="<%= base %>/pay/<%= order.token %>">Pay <%= money(order.total, order.currency) %> now</a>
+      </div>
+    <% } else if (ended) { %>
+      <div class="label-sec"><div class="alert-box"><%= order.status === 'cancelled' ? 'This order was cancelled.' + (order.payment_status === 'paid' ? ' Your refund will go back to the original payment method.' : '') : 'This parcel was returned to the seller.' %></div></div>
+    <% } else { %>
+      <div class="label-sec">
+        <h2><%= ORDER_STATUS[order.status].label === 'New' ? 'Order placed' : ORDER_STATUS[order.status].label %></h2>
+        <div class="track" role="list" aria-label="Order progress">
+          <span class="fill" style="width:<%= fill %>%"></span>
+          <% steps.forEach(function ([st, label], i) { %>
+            <div class="st <%= i <= step ? 'on' : '' %> <%= i === step ? 'now' : '' %>" role="listitem"><i></i><%= label %></div>
+          <% }) %>
+        </div>
+        <% if (ship) { %>
+          <div class="parcel">
+            <div class="spread">
+              <div><div class="small muted"><%= ship.courier || 'Courier' %> tracking number</div><div class="awb"><%= ship.awb || 'Assigning…' %></div></div>
+              <% if (ship.tracking_url) { %><a class="btn" href="<%= ship.tracking_url %>" target="_blank" rel="noopener">Track on courier site</a><% } %>
+            </div>
+            <% if (ship.eta && ship.status !== 'delivered') { %><p class="small" style="margin:10px 0 0">Expected delivery: <strong><%= ship.eta %></strong></p><% } %>
+            <% if (ship.events.length) { %>
+              <ol class="route" style="margin-top:16px">
+                <% ship.events.forEach(function (e, i) { %>
+                  <li class="<%= i === 0 ? 'now' : 'on' %>"><div class="what"><%= e.message %><% if (e.location) { %> <span class="muted">(<%= e.location %>)</span><% } %></div><div class="when"><%= fmtDateTime(e.occurred_at, store.settings.timezone) %></div></li>
+                <% }) %>
+              </ol>
+            <% } %>
+          </div>
+        <% } else { %>
+          <p class="small muted" style="margin:14px 0 0">We will share the courier tracking number as soon as your order ships.</p>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (upi) { %>
+      <div class="label-sec">
+        <h2>Pay <%= money(order.total, order.currency) %> by UPI</h2>
+        <div class="upi-box">
+          <img src="<%= upi.qr %>" alt="UPI QR code for <%= money(order.total, order.currency) %>">
+          <div>
+            <p>Scan with any UPI app, or pay to <strong><%= upi.id %></strong>.</p>
+            <a class="btn btn-brand" href="<%= upi.link %>">Open UPI app</a>
+            <% if (upi.note) { %><p class="small muted" style="margin:12px 0 0"><%= upi.note %></p><% } %>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <div class="label-sec">
+      <h2>Order summary</h2>
+      <% order.items.forEach(function (it) { %>
+        <div class="sum-line">
+          <span class="qbadge"><% if (it.image_url) { %><img src="<%= it.image_url %>" alt=""><% } %><b><%= it.quantity %></b></span>
+          <span><%= it.title %><% if (it.variant_title) { %><br><span class="small muted"><%= it.variant_title %></span><% } %></span>
+          <span class="amt"><%= money(it.total, order.currency) %></span>
+        </div>
+      <% }) %>
+      <table class="totals" style="width:100%;margin-top:12px;font-size:15px">
+        <tr><td>Subtotal</td><td class="t-right"><%= money(order.subtotal, order.currency) %></td></tr>
+        <% if (order.discount_total) { %><tr><td>Discount</td><td class="t-right">−<%= money(order.discount_total, order.currency) %></td></tr><% } %>
+        <tr><td>Delivery</td><td class="t-right"><%= order.shipping_total ? money(order.shipping_total, order.currency) : 'Free' %></td></tr>
+        <% if (order.cod_fee) { %><tr><td>COD charge</td><td class="t-right"><%= money(order.cod_fee, order.currency) %></td></tr><% } %>
+        <tr><td class="strong" style="padding-top:10px;border-top:1px solid var(--line)">Total</td><td class="t-right strong" style="padding-top:10px;border-top:1px solid var(--line)"><%= money(order.total, order.currency) %></td></tr>
+      </table>
+      <p class="small muted" style="margin:12px 0 0">Payment: <%= { cod: 'Cash on Delivery', manual_upi: 'UPI', razorpay: 'Paid online', cashfree: 'Paid online', payu: 'Paid online', stripe: 'Paid by card' }[order.payment_method] || order.payment_method %> (<%= PAYMENT_STATUS[order.payment_status].label.toLowerCase() %>)</p>
+    </div>
+
+    <div class="label-sec">
+      <h2>Delivery address</h2>
+      <p class="mb-0"><%- addressLines(a).map(esc).join('<br>') %></p>
+      <p class="small muted" style="margin:8px 0 0">Questions? <% if (waNumber) { %><a class="wa-link" href="https://wa.me/<%= waNumber %>?text=<%= encodeURIComponent('Hi, about my order #' + order.number) %>" target="_blank" rel="noopener">Message us on WhatsApp</a><% } else if (store.email) { %><a href="mailto:<%= store.email %>"><%= store.email %></a><% } %></p>
+    </div>
+  </article>
+</div>

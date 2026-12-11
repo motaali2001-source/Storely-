@@ -1,0 +1,16 @@
+<% const isNew = !page.id; %>
+<div class="page-head">
+  <div><a class="back" href="/admin/pages"><%- icon('arrowLeft', 16) %>Pages</a><h1><%= isNew ? 'Add page' : page.title %></h1></div>
+  <% if (!isNew && page.published) { %><a class="btn" href="<%= storeLink %>/pages/<%= page.slug %>" target="_blank" rel="noopener"><%- icon('eye', 16) %>View page</a><% } %>
+</div>
+<form class="panel" method="post" action="<%= isNew ? '/admin/pages' : '/admin/pages/' + page.id %>" style="max-width:860px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="panel-body">
+    <div class="field"><label for="title">Title</label><input id="title" name="title" required value="<%= page.title || '' %>"></div>
+    <div class="field"><label for="body">Content</label><textarea id="body" name="body" rows="16"><%= page.body || '' %></textarea><span class="hint">Blank line between paragraphs. "## " at the start of a line for a heading, "- " for bullet points, **double stars** for bold.</span></div>
+    <div class="field"><label for="slug">Address</label><div class="affix"><span>/pages/</span><input id="slug" name="slug" value="<%= page.slug || '' %>" placeholder="created from the title"></div></div>
+    <label class="check"><input type="checkbox" name="published" value="1" <%= page.published ? 'checked' : '' %>> Visible in the store</label>
+  </div>
+  <div class="panel-foot flex"><button class="btn btn-primary" type="submit">Save page</button>
+    <% if (!isNew) { %><button class="btn btn-danger" type="submit" formaction="/admin/pages/<%= page.id %>/delete" formnovalidate data-confirm="Delete this page?">Delete</button><% } %></div>
+</form>

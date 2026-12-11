@@ -1,0 +1,13 @@
+<div class="page-head">
+  <div><h1>Pages</h1><div class="sub">About, contact and policy pages, linked in your store's footer. Payment gateways ask for these during KYC.</div></div>
+  <a class="btn btn-primary" href="/admin/pages/new"><%- icon('plus', 16) %>Add page</a>
+</div>
+<section class="panel">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Title</th><th>Address</th><th>Visible</th></tr></thead>
+    <tbody><% pages.forEach(function (p) { %>
+      <tr data-href="/admin/pages/<%= p.id %>"><td><a class="strong" href="/admin/pages/<%= p.id %>"><%= p.title %></a></td><td class="small muted">/pages/<%= p.slug %></td><td><%= p.published ? 'Yes' : 'Hidden' %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+</section>
+<p class="small muted">The starter policy pages are templates. Read them and change anything that does not match how your business works before you go live.</p>

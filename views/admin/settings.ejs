@@ -1,0 +1,55 @@
+<% const a = store.address || {}; const s = store.settings; %>
+<div class="page-head"><div><h1>Settings</h1><div class="sub">Store details, taxes and your account.</div></div></div>
+<div class="cols">
+  <div>
+    <form class="panel" method="post" action="/admin/settings">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="panel-head"><h2>Store details</h2></div>
+      <div class="panel-body">
+        <div class="field"><label for="name">Store name</label><input id="name" name="name" required value="<%= store.name %>"></div>
+        <div class="field"><label for="slug">Free store address</label><% if (storeUrlMode === 'path') { %><div class="affix"><span>/s/</span><input id="slug" name="slug" value="<%= store.slug %>" pattern="[a-z0-9-]{3,40}" title="3–40 lowercase letters, numbers or hyphens"></div><% } else { %><div class="affix"><input id="slug" name="slug" value="<%= store.slug %>" pattern="[a-z0-9-]{3,40}" title="3–40 lowercase letters, numbers or hyphens"><span>.<%= platformDomain %></span></div><% } %><span class="hint">Changing this changes your free address. Links you shared before will stop working.</span></div>
+        <div class="row">
+          <div class="field"><label for="email">Support email</label><input id="email" name="email" type="email" value="<%= store.email || '' %>"></div>
+          <div class="field"><label for="phone">Support phone</label><input id="phone" name="phone" value="<%= store.phone ? prettyPhone(store.phone) : '' %>"></div>
+          <div class="field"><label for="wa">WhatsApp chat number</label><input id="wa" name="whatsapp_number" value="<%= s.whatsapp_number ? prettyPhone(s.whatsapp_number) : '' %>"><span class="hint">For the "Chat with us" button</span></div>
+        </div>
+        <div class="label" style="margin:4px 0 8px">Business address (printed on invoices)</div>
+        <div class="field"><input name="line1" value="<%= a.line1 || '' %>" placeholder="Building, street" aria-label="Address line 1"></div>
+        <div class="field"><input name="line2" value="<%= a.line2 || '' %>" placeholder="Area, landmark" aria-label="Address line 2"></div>
+        <div class="row">
+          <div class="field"><input name="city" value="<%= a.city || '' %>" placeholder="City" aria-label="City"></div>
+          <div class="field"><select name="state" aria-label="State"><option value="">State</option><% states.forEach(function (x) { %><option <%= a.state === x ? 'selected' : '' %>><%= x %></option><% }) %></select></div>
+          <div class="field"><input name="pincode" value="<%= a.pincode || '' %>" placeholder="PIN code" inputmode="numeric" aria-label="PIN code"></div>
+        </div>
+      </div>
+      <div class="panel-section">
+        <h3>Taxes</h3>
+        <div class="row">
+          <div class="field"><label for="gstin">GSTIN</label><input id="gstin" name="gstin" value="<%= store.gstin || '' %>" placeholder="27ABCDE1234F1Z5" style="text-transform:uppercase"></div>
+          <div class="field"><label for="tax_rate">GST rate (%)</label><input id="tax_rate" name="tax_rate" inputmode="decimal" value="<%= s.tax_rate %>"><span class="hint">0 if you are not registered</span></div>
+        </div>
+        <label class="check"><input type="checkbox" name="prices_include_tax" value="1" <%= Number(s.prices_include_tax) ? 'checked' : '' %>> My prices already include GST (shown as "inclusive of all taxes")</label>
+      </div>
+      <div class="panel-section">
+        <h3>Inventory</h3>
+        <div class="field" style="max-width:280px"><label for="lst">Low stock warning at</label><input id="lst" name="low_stock_threshold" inputmode="numeric" value="<%= s.low_stock_threshold %>"></div>
+      </div>
+      <div class="panel-foot"><button class="btn btn-primary" type="submit">Save settings</button></div>
+    </form>
+  </div>
+  <aside>
+    <form class="panel" method="post" action="/admin/settings/password">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="panel-head"><h2>Your password</h2></div>
+      <div class="panel-body">
+        <div class="field"><label for="cur">Current password</label><input id="cur" name="current" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="np">New password</label><input id="np" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+        <button class="btn" type="submit">Change password</button>
+      </div>
+    </form>
+    <section class="panel">
+      <div class="panel-head"><h2>Account</h2></div>
+      <div class="panel-body small"><p class="mb-0"><strong><%= user.name %></strong><br><%= user.email %></p></div>
+    </section>
+  </aside>
+</div>

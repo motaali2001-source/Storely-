@@ -1,0 +1,68 @@
+<div class="page-head"><div><h1>Domains</h1><div class="sub">Where customers find your store. SSL (https) is set up automatically.</div></div></div>
+<% if (singleHost) { %><div class="flash flash-info"><%- icon('alert', 18) %><div>This copy runs on one Vercel address, so stores open at <strong>/s/your-store</strong>. Store subdomains and merchants' own domains work in the full server setup (see README).</div></div><% } %>
+
+<section class="panel">
+  <div class="panel-head"><h2>Free address</h2><span class="badge badge-success">Active</span></div>
+  <div class="panel-body spread">
+    <a class="strong" href="<%= freeUrl %>" target="_blank" rel="noopener" style="font-size:16px"><%= freeUrl.replace(/^https?:\/\//, '') %></a>
+    <span class="small muted">Change the name part in <a href="/admin/settings">Settings</a></span>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Your own domains</h2></div>
+  <% if (list.length) { list.forEach(function (d) { %>
+    <div class="panel-section">
+      <div class="spread">
+        <div class="flex">
+          <strong style="font-size:16px"><%= d.hostname %></strong>
+          <% if (d.status === 'active') { %><span class="badge badge-success">Connected</span><% } else { %><span class="badge badge-warning">Waiting for DNS</span><% } %>
+          <% if (d.is_primary) { %><span class="badge badge-info">Primary</span><% } %>
+        </div>
+        <div class="flex">
+          <% if (d.status !== 'active') { %><form method="post" action="/admin/domains/<%= d.id %>/verify"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-primary" type="submit"><%- icon('refresh', 14) %>Verify</button></form><% } %>
+          <% if (d.status === 'active' && !d.is_primary) { %><form method="post" action="/admin/domains/<%= d.id %>/primary"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit">Make primary</button></form><% } %>
+          <form method="post" action="/admin/domains/<%= d.id %>/delete" data-confirm="Remove <%= d.hostname %> from your store?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-danger" type="submit">Remove</button></form>
+        </div>
+      </div>
+      <% if (d.status !== 'active') { %>
+        <p class="small" style="margin:12px 0 8px">Log in where you bought the domain (GoDaddy, Hostinger, BigRock, Namecheap, Cloudflare…), open its DNS settings and add these records:</p>
+        <div class="table-wrap" style="border:1px solid var(--line);border-radius:var(--r-md)"><table class="table dns-table">
+          <thead><tr><th>Type</th><th>Name / Host</th><th>Value / Points to</th><th>Status</th></tr></thead>
+          <tbody>
+            <% if (d.apex && serverIp) { %>
+              <tr><td>A</td><td><code>@</code></td><td><code><%= serverIp %></code></td><td><%= d.dns_ok ? '✓ Found' : 'Not found yet' %></td></tr>
+            <% } else { %>
+              <tr><td>CNAME</td><td><code><%= d.label %></code></td><td><code><%= cnameTarget %></code></td><td><%= d.dns_ok ? '✓ Found' : 'Not found yet' %></td></tr>
+            <% } %>
+            <tr><td>TXT</td><td><code><%= verifyPrefix %><%= d.label === '@' ? '' : '.' + d.label %></code></td><td><code><%= d.verification_token %></code></td><td><%= d.txt_ok ? '✓ Found' : 'Not found yet' %></td></tr>
+          </tbody>
+        </table></div>
+        <% if (d.last_error) { %><p class="small muted" style="margin:8px 0 0">Last check <%= timeAgo(d.last_checked_at) %>: <%= d.last_error %></p><% } %>
+        <p class="small muted" style="margin:6px 0 0">Using Cloudflare? Set the record to "DNS only" (grey cloud). Changes usually work within 30 minutes; we re-check every 10 minutes.</p>
+      <% } %>
+    </div>
+  <% }) } else { %>
+    <div class="panel-body muted small">No domains yet. Connect a domain you own, like www.yourbrand.in.</div>
+  <% } %>
+  <div class="panel-foot">
+    <% if (singleHost) { %>
+      <span class="small muted">Connecting domains is switched off in this demo.</span>
+    <% } else if (plan && plan.price > 0) { %>
+    <form class="flex" method="post" action="/admin/domains">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input name="hostname" required placeholder="www.yourbrand.in" style="max-width:340px" aria-label="Domain">
+      <button class="btn btn-primary" type="submit">Connect domain</button>
+    </form>
+    <% } else { %>
+      <span class="small">Connecting your own domain is part of the paid plans. <a href="/admin/billing">See plans</a></span>
+    <% } %>
+  </div>
+</section>
+<section class="panel">
+  <div class="panel-head"><h2>Which domain should I use?</h2></div>
+  <div class="panel-body small">
+    <p>Use <strong>www.yourbrand.in</strong> (a subdomain). It connects with a single CNAME record and works with every DNS provider.</p>
+    <p class="mb-0">To make <strong>yourbrand.in</strong> (without www) work too, add it as a second domain<% if (serverIp) { %> with the A record shown<% } %>, or turn on "forward to www" at your domain provider.</p>
+  </div>
+</section>

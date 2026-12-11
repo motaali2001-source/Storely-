@@ -1,0 +1,18 @@
+<div class="auth">
+  <div class="auth-card">
+    <a class="brand" href="/"><%- include('../partials/logo') %><%= platformName %></a>
+    <h1>Reset your password</h1>
+    <% if (sent) { %>
+      <p class="sub">If an account exists for that email, a reset link is on its way. It works for one hour.</p>
+      <a class="btn btn-block" href="/login">Back to log in</a>
+    <% } else { %>
+      <p class="sub">Enter your email and we will send you a link to choose a new password.</p>
+      <form method="post" action="/forgot">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required autofocus></div>
+        <button class="btn btn-primary btn-block" type="submit" style="min-height:46px">Send reset link</button>
+      </form>
+      <p class="auth-alt"><a href="/login">Back to log in</a></p>
+    <% } %>
+  </div>
+</div>

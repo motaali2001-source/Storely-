@@ -1,0 +1,34 @@
+<% const isNew = !d.id; %>
+<div class="page-head"><div><a class="back" href="/admin/discounts"><%- icon('arrowLeft', 16) %>Discounts</a><h1><%= isNew ? 'Create discount' : d.code %></h1></div></div>
+<form method="post" action="<%= isNew ? '/admin/discounts' : '/admin/discounts/' + d.id %>">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<div class="cols">
+  <section class="panel"><div class="panel-body">
+    <div class="field"><label for="code">Code</label><input id="code" name="code" required value="<%= d.code || '' %>" placeholder="WELCOME10" style="text-transform:uppercase;max-width:280px"><span class="hint">Customers type this at checkout. Letters, numbers, - and _ only.</span></div>
+    <div class="field"><label for="type">Type</label>
+      <select id="type" name="type" style="max-width:280px">
+        <option value="percent" <%= d.type === 'percent' ? 'selected' : '' %>>Percentage off</option>
+        <option value="fixed" <%= d.type === 'fixed' ? 'selected' : '' %>>Fixed amount off</option>
+        <option value="free_shipping" <%= d.type === 'free_shipping' ? 'selected' : '' %>>Free shipping</option>
+      </select>
+    </div>
+    <div class="field"><label for="value">Value</label><input id="value" name="value" inputmode="decimal" value="<%= d.id ? (d.type === 'fixed' ? toRupees(d.value) : d.value) : '' %>" placeholder="10" style="max-width:280px"><span class="hint">A percentage (like 10) or a rupee amount (like 150). Ignored for free shipping.</span></div>
+    <div class="row">
+      <div class="field"><label for="min_subtotal">Minimum order (₹)</label><input id="min_subtotal" name="min_subtotal" inputmode="decimal" value="<%= toRupees(d.min_subtotal) || '' %>" placeholder="0"></div>
+      <div class="field"><label for="usage_limit">Total uses allowed</label><input id="usage_limit" name="usage_limit" inputmode="numeric" value="<%= d.usage_limit || '' %>" placeholder="Unlimited"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="starts_at">Starts</label><input id="starts_at" type="date" name="starts_at" value="<%= d.starts_at ? d.starts_at.slice(0, 10) : '' %>"></div>
+      <div class="field"><label for="ends_at">Ends</label><input id="ends_at" type="date" name="ends_at" value="<%= d.ends_at ? d.ends_at.slice(0, 10) : '' %>"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="active" value="1" <%= d.active ? 'checked' : '' %>> Active</label>
+  </div>
+  <div class="panel-foot flex"><button class="btn btn-primary" type="submit">Save discount</button>
+    <% if (!isNew) { %><button class="btn btn-danger" type="submit" formaction="/admin/discounts/<%= d.id %>/delete" formnovalidate data-confirm="Delete <%= d.code %>?">Delete</button><% } %></div>
+  </section>
+  <aside><section class="panel"><div class="panel-body small">
+    <% if (!isNew) { %><p><strong><%= d.used_count %></strong> orders have used this code.</p><% } %>
+    <p class="mb-0 muted">Discounts apply to the product subtotal. One code per order.</p>
+  </div></section></aside>
+</div>
+</form>

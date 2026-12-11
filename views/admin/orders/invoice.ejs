@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice <%= order.number %> – <%= store.name %></title>
+<link rel="stylesheet" href="/public/css/base.css">
+<link rel="stylesheet" href="/public/css/admin.css">
+</head>
+<body style="background:#fff">
+<div class="no-print" style="text-align:center;padding:16px"><button class="btn btn-primary" onclick="window.print()">Print or save as PDF</button></div>
+<div class="invoice">
+  <div class="spread" style="align-items:flex-start">
+    <div>
+      <% if (store.logo_url) { %><img src="<%= store.logo_url %>" alt="" style="max-height:48px;margin-bottom:8px"><% } %>
+      <h1 style="font-size:24px"><%= store.name %></h1>
+      <div class="small muted"><%- addressLines(store.address).map(esc).join('<br>') %></div>
+      <% if (store.gstin) { %><div class="small" style="margin-top:4px">GSTIN: <strong><%= store.gstin %></strong></div><% } %>
+    </div>
+    <div class="t-right">
+      <h2 style="font-size:20px">Tax invoice</h2>
+      <div class="small">Invoice no. <strong>INV-<%= order.number %></strong></div>
+      <div class="small">Order #<%= order.number %></div>
+      <div class="small">Date: <%= fmtDate(order.created_at) %></div>
+    </div>
+  </div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:24px 0">
+  <div class="grid-2">
+    <div><div class="label">Bill to / Ship to</div><div class="small"><strong><%= order.customer_name %></strong><br><%- addressLines(order.shipping_address).map(esc).join('<br>') %><br>Phone: <%= prettyPhone(order.phone) %></div></div>
+    <div><div class="label">Payment</div><div class="small"><%= { cod: 'Cash on Delivery', manual_upi: 'UPI', razorpay: 'Online (Razorpay)', cashfree: 'Online (Cashfree)', payu: 'Online (PayU)', stripe: 'Card (Stripe)' }[order.payment_method] || order.payment_method %><br>Status: <%= PAYMENT_STATUS[order.payment_status].label %></div></div>
+  </div>
+  <table class="table" style="margin-top:24px;border:1px solid var(--line)">
+    <thead><tr><th>#</th><th>Item</th><th>HSN / SKU</th><th class="t-right">Rate</th><th class="t-right">Qty</th><th class="t-right">Amount</th></tr></thead>
+    <tbody>
+      <% order.items.forEach(function (it, i) { %>
+      <tr><td><%= i + 1 %></td><td><%= it.title %><% if (it.variant_title) { %><div class="small muted"><%= it.variant_title %></div><% } %></td><td class="small"><%= it.sku || '—' %></td><td class="t-right num"><%= money(it.price, order.currency) %></td><td class="t-right num"><%= it.quantity %></td><td class="t-right num"><%= money(it.total, order.currency) %></td></tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <table class="totals" style="max-width:320px;margin:16px 0 0 auto">
+    <tr><td>Subtotal</td><td><%= money(order.subtotal, order.currency) %></td></tr>
+    <% if (order.discount_total) { %><tr><td>Discount</td><td>−<%= money(order.discount_total, order.currency) %></td></tr><% } %>
+    <tr><td>Shipping</td><td><%= money(order.shipping_total, order.currency) %></td></tr>
+    <% if (order.cod_fee) { %><tr><td>COD charge</td><td><%= money(order.cod_fee, order.currency) %></td></tr><% } %>
+    <% if (order.tax_total) { %><tr><td>GST @ <%= store.settings.tax_rate %>% <%= Number(store.settings.prices_include_tax) ? '(included)' : '' %></td><td><%= money(order.tax_total, order.currency) %></td></tr><% } %>
+    <tr class="grand"><td>Total</td><td><%= money(order.total, order.currency) %></td></tr>
+  </table>
+  <p class="small muted" style="margin-top:36px">This is a computer-generated invoice. Thank you for shopping with <%= store.name %>.</p>
+</div>
+</body>
+</html>

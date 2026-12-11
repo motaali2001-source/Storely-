@@ -1,0 +1,28 @@
+{
+  "name": "commerce-saas",
+  "version": "1.0.0",
+  "description": "Multi-store e-commerce SaaS: merchant admin, storefronts, custom domains, WhatsApp Cloud API, payment gateways, delivery tracking",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node src/db/seed.js --reset",
+    "test": "node test/smoke.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^13.2.0",
+    "cookie-session": "^2.1.1",
+    "dotenv": "^16.6.1",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.6",
+    "qrcode": "^1.5.4"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

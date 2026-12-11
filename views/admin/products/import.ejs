@@ -1,0 +1,22 @@
+<div class="page-head"><div><a class="back" href="/admin/products"><%- icon('arrowLeft', 16) %>Products</a><h1>Import products</h1><div class="sub">Upload a CSV to add new products or update existing ones (matched by Handle).</div></div></div>
+<% if (result) { %>
+  <div class="flash flash-<%= result.skipped.length ? 'warning' : 'success' %>"><%- icon('check', 18) %><div>Import finished: <%= result.created %> created, <%= result.updated %> updated<%= result.skipped.length ? ', ' + result.skipped.length + ' skipped (' + result.skipped.slice(0, 5).join(', ') + ')' : '' %>. <a href="/admin/products">See products</a></div></div>
+<% } %>
+<div class="cols">
+  <section class="panel">
+    <form class="panel-body" method="post" action="/admin/products/import?_csrf=<%= csrf %>" enctype="multipart/form-data">
+      <label class="dropzone" style="padding:30px"><%- icon('upload', 26) %><span>Choose a .csv file (max 5 MB)</span><input type="file" name="file" accept=".csv,text/csv" required></label>
+      <button class="btn btn-primary" type="submit" style="margin-top:14px">Import</button>
+    </form>
+  </section>
+  <aside>
+    <section class="panel">
+      <div class="panel-head"><h2>CSV format</h2></div>
+      <div class="panel-body small">
+        <p>One row per variant. Rows with the same Handle belong to the same product; put product details on its first row.</p>
+        <p>Columns: Handle, Title, Description, Status, Brand, Type, Tags, Collections, Option1 Name, Option1 Value, Option2 Name, Option2 Value, Option3 Name, Option3 Value, SKU, Price, Compare At Price, Cost, Stock, Weight (g), Image URLs.</p>
+        <p class="mb-0">The easiest start: <a href="/admin/products/export.csv">export your current products</a> and edit that file.</p>
+      </div>
+    </section>
+  </aside>
+</div>

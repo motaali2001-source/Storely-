@@ -1,0 +1,19 @@
+<div class="page-head"><div><a class="back" href="/admin/whatsapp"><%- icon('arrowLeft', 16) %>WhatsApp</a><h1>Message log</h1><div class="sub">Every WhatsApp message sent or received by this store.</div></div></div>
+<section class="panel">
+  <% if (list.length) { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Time</th><th>Direction</th><th>Number</th><th>Message</th><th>Order</th><th>Status</th></tr></thead>
+    <tbody><% list.forEach(function (m) { %>
+      <tr>
+        <td class="nowrap small"><%= fmtDateTime(m.created_at) %></td>
+        <td><%= m.direction === 'in' ? 'Received' : 'Sent' %></td>
+        <td class="num">+<%= m.phone %></td>
+        <td class="small" style="max-width:360px"><% if (m.template) { %><strong><%= m.template %></strong><br><% } %><span class="muted"><%= (m.body || '').slice(0, 160) %></span><% if (m.error) { %><div class="error-text"><%= m.error %></div><% } %></td>
+        <td><% if (m.order_id) { %><a href="/admin/orders/<%= m.order_id %>">#<%= m.number %></a><% } else { %>—<% } %></td>
+        <td><%- badge(WA_STATUS, m.status) %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <%- include('../../partials/pager') %>
+  <% } else { %><div class="empty"><h3>No messages yet</h3><p>Connect WhatsApp and turn on order updates to start messaging customers.</p><a class="btn" href="/admin/whatsapp">WhatsApp settings</a></div><% } %>
+</section>

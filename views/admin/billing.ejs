@@ -1,0 +1,27 @@
+<div class="page-head"><div><h1>Plan & billing</h1><div class="sub">You are on the <strong><%= plan.name %></strong> plan<% if (store.plan_expires_at && plan.price > 0) { %>, paid until <%= fmtDate(store.plan_expires_at) %><% } %>. Using <%= productCount %><%= plan.product_limit ? ' of ' + plan.product_limit : '' %> products.</div></div></div>
+<% if (!billingOn) { %><div class="flash flash-info"><%- icon('alert', 18) %><div>Online plan payments are not switched on for this platform yet. Email <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a> to change your plan.</div></div><% } %>
+<div class="grid-2" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+  <% plans.forEach(function (p) { const current = p.id === plan.id; %>
+    <section class="panel" style="<%= current ? 'border:2px solid var(--neel)' : '' %>">
+      <div class="panel-body">
+        <div class="spread"><h2 style="font-size:19px"><%= p.name %></h2><% if (current) { %><span class="badge badge-info">Current</span><% } %></div>
+        <div style="font-size:30px;font-weight:660;font-stretch:120%;margin:8px 0"><%= p.price ? money(p.price) : 'Free' %><% if (p.price) { %><span class="small muted" style="font-stretch:100%"> / month</span><% } %></div>
+        <ul class="steps" style="list-style:none;padding:0">
+          <% p.features.forEach(function (f) { %><li class="flex" style="flex-wrap:nowrap;align-items:flex-start"><%- icon('check', 16, '') %><span><%= f %></span></li><% }) %>
+        </ul>
+        <% if (p.price > 0) { %>
+          <form method="post" action="/admin/billing/<%= p.id %>/checkout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn <%= current ? '' : 'btn-primary' %> btn-block" type="submit" <%= billingOn ? '' : 'disabled' %>><%= current ? 'Renew for 1 month' : 'Upgrade to ' + p.name %></button></form>
+        <% } %>
+      </div>
+    </section>
+  <% }) %>
+</div>
+<section class="panel" style="margin-top:18px">
+  <div class="panel-head"><h2>Payment history</h2></div>
+  <% if (history.length) { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Date</th><th>Plan</th><th>Status</th><th>Reference</th><th class="t-right">Amount</th></tr></thead>
+    <tbody><% history.forEach(function (h) { %><tr><td><%= fmtDate(h.created_at) %></td><td><%= h.plan_name %></td><td><%- badge(PAYMENT_STATUS, h.status === 'created' ? 'pending' : h.status) %></td><td class="small"><%= h.gateway_payment_id || '—' %></td><td class="t-right num"><%= money(h.amount) %></td></tr><% }) %></tbody>
+  </table></div>
+  <% } else { %><div class="panel-body small muted">No payments yet.</div><% } %>
+</section>

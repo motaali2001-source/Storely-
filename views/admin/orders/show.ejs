@@ -1,0 +1,258 @@
+<%
+  const a = order.shipping_address;
+  const NEXT = { placed: ['confirmed', 'Confirm order'], confirmed: ['packed', 'Mark as packed'], shipped: ['out_for_delivery', 'Mark out for delivery'], out_for_delivery: ['delivered', 'Mark as delivered'] };
+  const next = NEXT[order.status];
+  const closed = ['cancelled', 'returned', 'delivered'].includes(order.status);
+  const canShip = ['placed', 'confirmed', 'packed', 'shipped'].includes(order.status);
+  const activeShip = order.shipments.find(s => s.status !== 'cancelled');
+%>
+<div class="page-head">
+  <div>
+    <a class="back" href="/admin/orders"><%- icon('arrowLeft', 16) %>Orders</a>
+    <h1 class="flex">#<%= order.number %> <%- badge(ORDER_STATUS, order.status) %> <%- badge(PAYMENT_STATUS, order.payment_status) %></h1>
+    <div class="sub">Placed <%= fmtDateTime(order.created_at) %> on your online store</div>
+  </div>
+  <div class="flex">
+    <a class="btn" href="/admin/orders/<%= order.id %>/invoice" target="_blank"><%- icon('printer', 16) %>Invoice</a>
+    <a class="btn" href="<%= trackingLink %>" target="_blank" rel="noopener"><%- icon('eye', 16) %>Customer view</a>
+  </div>
+</div>
+
+<div class="cols">
+  <div>
+    <section class="panel">
+      <div class="panel-head"><h2>Items</h2><span class="small muted"><%= order.items.reduce((n, i) => n + i.quantity, 0) %> items</span></div>
+      <div>
+        <% order.items.forEach(function (it) { %>
+          <div class="line-item">
+            <% if (it.image_url) { %><img src="<%= it.image_url %>" alt=""><% } else { %><span class="thumb"></span><% } %>
+            <div style="min-width:0">
+              <div class="li-title"><% if (it.product_id) { %><a href="/admin/products/<%= it.product_id %>"><%= it.title %></a><% } else { %><%= it.title %><% } %></div>
+              <div class="small muted"><%= [it.variant_title, it.sku && 'SKU ' + it.sku].filter(Boolean).join(', ') %></div>
+            </div>
+            <span class="li-qty num"><%= money(it.price, order.currency) %> × <%= it.quantity %></span>
+            <span class="li-total num"><%= money(it.total, order.currency) %></span>
+          </div>
+        <% }) %>
+      </div>
+      <div class="panel-section">
+        <table class="totals">
+          <tr><td>Subtotal</td><td><%= money(order.subtotal, order.currency) %></td></tr>
+          <% if (order.discount_total) { %><tr><td>Discount <%= order.discount_code ? '(' + order.discount_code + ')' : '' %></td><td>−<%= money(order.discount_total, order.currency) %></td></tr><% } %>
+          <tr><td>Shipping (<%= order.shipping_method %>)</td><td><%= order.shipping_total ? money(order.shipping_total, order.currency) : 'Free' %></td></tr>
+          <% if (order.cod_fee) { %><tr><td>COD charge</td><td><%= money(order.cod_fee, order.currency) %></td></tr><% } %>
+          <% if (order.tax_total) { %><tr><td class="muted">GST <%= Number(store.settings.prices_include_tax) ? '(included)' : '' %></td><td class="muted"><%= money(order.tax_total, order.currency) %></td></tr><% } %>
+          <tr class="grand"><td>Total</td><td><%= money(order.total, order.currency) %></td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="delivery">
+      <div class="panel-head"><h2>Delivery</h2><% if (activeShip) { %><%- badge(SHIPMENT_STATUS, activeShip.status) %><% } %></div>
+      <div class="panel-body">
+        <% order.shipments.forEach(function (s) { %>
+          <div class="shipment">
+            <div class="shipment-head">
+              <div>
+                <div class="small muted"><%= s.courier || (s.provider === 'shiprocket' ? 'Shiprocket (courier not assigned)' : 'Courier') %></div>
+                <div class="awb"><%= s.awb || 'AWB pending' %></div>
+              </div>
+              <div class="flex">
+                <%- badge(SHIPMENT_STATUS, s.status) %>
+                <% if (s.tracking_url) { %><a class="btn btn-sm" href="<%= s.tracking_url %>" target="_blank" rel="noopener">Courier tracking</a><% } %>
+              </div>
+            </div>
+            <div class="shipment-body">
+              <% if (s.provider === 'shiprocket' && s.status !== 'cancelled') { %>
+                <div class="flex" style="margin-bottom:12px">
+                  <% if (!s.awb) { %>
+                    <form method="post" action="/admin/delivery/shipments/<%= s.id %>/awb"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-primary" type="submit">Assign AWB and request pickup</button></form>
+                  <% } else { %>
+                    <form method="post" action="/admin/delivery/shipments/<%= s.id %>/label"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit"><%- icon('printer', 14) %>Shipping label</button></form>
+                    <form method="post" action="/admin/delivery/shipments/<%= s.id %>/sync"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit"><%- icon('refresh', 14) %>Refresh tracking</button></form>
+                  <% } %>
+                </div>
+              <% } %>
+              <% if (s.events.length) { %>
+                <ol class="route">
+                  <% s.events.forEach(function (e, i) { %>
+                    <li class="<%= i === 0 ? 'now' : 'on' %>"><div class="what"><%= e.message %><% if (e.location) { %> <span class="muted">(<%= e.location %>)</span><% } %></div><div class="when"><%= fmtDateTime(e.occurred_at) %></div></li>
+                  <% }) %>
+                </ol>
+              <% } %>
+              <% if (!['delivered', 'cancelled', 'rto'].includes(s.status)) { %>
+                <details style="margin-top:4px">
+                  <summary class="small" style="cursor:pointer;color:var(--neel-2);font-weight:560">Add a tracking update</summary>
+                  <form method="post" action="/admin/delivery/shipments/<%= s.id %>/status" style="margin-top:12px">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <div class="row">
+                      <div class="field"><label>Status</label><select name="status"><% ['picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'exception', 'rto'].forEach(function (k) { %><option value="<%= k %>" <%= k === 'in_transit' ? 'selected' : '' %>><%= SHIPMENT_STATUS[k].label %></option><% }) %></select></div>
+                      <div class="field"><label>Location</label><input name="location" placeholder="e.g. Pune hub"></div>
+                    </div>
+                    <div class="field"><label>Note (optional)</label><input name="message" placeholder="Shown to the customer"></div>
+                    <div class="flex"><button class="btn btn-primary btn-sm" type="submit">Save update</button>
+                      <button class="btn btn-sm btn-danger" type="submit" formaction="/admin/delivery/shipments/<%= s.id %>/cancel" data-confirm="Cancel this shipment?">Cancel shipment</button></div>
+                  </form>
+                </details>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+
+        <% if (canShip && !activeShip) { %>
+          <h3 style="font-size:15px;margin-bottom:10px">Ship this order</h3>
+          <div class="tabs-inline" role="radiogroup" aria-label="Shipping method">
+            <label><input type="radio" name="ship_mode" value="manual" data-pane-switch="ship" <%= shiprocket ? '' : 'checked' %>><span>Enter tracking number</span></label>
+            <label><input type="radio" name="ship_mode" value="shiprocket" data-pane-switch="ship" <%= shiprocket ? 'checked' : '' %>><span>Book with Shiprocket</span></label>
+          </div>
+          <div data-pane-group="ship">
+            <form data-pane="manual" method="post" action="/admin/orders/<%= order.id %>/shipments">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="provider" value="manual">
+              <div class="row">
+                <div class="field"><label for="courier">Courier</label><input id="courier" name="courier" required list="couriers" placeholder="e.g. Delhivery"><datalist id="couriers"><option>Delhivery</option><option>Blue Dart</option><option>DTDC</option><option>Xpressbees</option><option>Ekart</option><option>India Post</option><option>Shadowfax</option><option>Ecom Express</option></datalist></div>
+                <div class="field"><label for="awb">Tracking number (AWB)</label><input id="awb" name="awb" required></div>
+              </div>
+              <div class="field"><label for="tracking_url">Courier tracking link (optional)</label><input id="tracking_url" name="tracking_url" type="url" placeholder="https://"></div>
+              <button class="btn btn-primary" type="submit">Mark as shipped</button>
+              <span class="hint" style="margin-left:8px">The customer gets the tracking page link<%= waEnabled ? ' on WhatsApp' : '' %>.</span>
+            </form>
+            <form data-pane="shiprocket" method="post" action="/admin/orders/<%= order.id %>/shipments">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="provider" value="shiprocket">
+              <% if (!shiprocket) { %>
+                <p class="hint">Connect Shiprocket to book couriers, print labels and get live tracking automatically. <a href="/admin/delivery/couriers">Connect Shiprocket</a></p>
+              <% } else { %>
+                <div class="row">
+                  <div class="field"><label>Length (cm)</label><input name="length" inputmode="decimal" placeholder="10"></div>
+                  <div class="field"><label>Breadth (cm)</label><input name="breadth" inputmode="decimal" placeholder="10"></div>
+                  <div class="field"><label>Height (cm)</label><input name="height" inputmode="decimal" placeholder="5"></div>
+                  <div class="field"><label>Weight (kg)</label><input name="weight" inputmode="decimal" placeholder="From product weights"></div>
+                </div>
+                <label class="check" style="margin-bottom:14px"><input type="checkbox" name="auto_awb" value="1" checked> Assign the recommended courier and request pickup now</label>
+                <button class="btn btn-primary" type="submit">Book shipment</button>
+              <% } %>
+            </form>
+          </div>
+        <% } else if (!order.shipments.length) { %>
+          <p class="muted small mb-0"><%= order.status === 'pending_payment' ? 'Shipping opens once the order is paid or placed.' : 'No shipments for this order.' %></p>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="panel" id="whatsapp">
+      <div class="panel-head"><h2>WhatsApp</h2><% if (order.phone) { %><a class="small" href="https://wa.me/<%= order.phone %>" target="_blank" rel="noopener">Open chat</a><% } %></div>
+      <div class="panel-body">
+        <% if (!waEnabled) { %>
+          <p class="muted small mb-0">Connect WhatsApp to send order confirmations, shipping and delivery updates automatically. <a href="/admin/whatsapp">Connect WhatsApp</a></p>
+        <% } else { %>
+          <form method="post" action="/admin/orders/<%= order.id %>/whatsapp" class="flex" style="margin-bottom:12px">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="mode" value="event">
+            <select name="event" style="flex:1;min-width:200px" aria-label="Update to send">
+              <% Object.entries(waEvents).filter(([k, e]) => e.to === 'customer').forEach(function ([k, e]) { const c = waConfigured[k] || {}; %>
+                <option value="<%= k %>" <%= c.template ? '' : 'disabled' %>><%= e.label %><%= c.template ? '' : ' (template not set)' %></option>
+              <% }) %>
+            </select>
+            <button class="btn" type="submit"><%- icon('send', 16) %>Send update</button>
+          </form>
+          <form method="post" action="/admin/orders/<%= order.id %>/whatsapp">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="mode" value="text">
+            <div class="field"><label for="wa-body">Message</label><textarea id="wa-body" name="body" rows="3" style="min-height:80px" placeholder="Hi <%= (order.customer_name || '').split(' ')[0] %>, …"></textarea><span class="hint">Free-text messages only deliver within 24 hours of the customer's last message to you. Use updates (templates) otherwise.</span></div>
+            <button class="btn" type="submit">Send message</button>
+          </form>
+        <% } %>
+        <% if (order.messages.length) { %>
+          <ul class="mini-list" style="margin:14px -18px -18px;border-top:1px solid var(--line)">
+            <% order.messages.forEach(function (m) { %><li><span><%= m.template ? (waEvents[m.event] ? waEvents[m.event].label : m.template) : (m.body || '').slice(0, 60) %><br><span class="small muted"><%= m.direction === 'in' ? 'From customer' : 'To +' + m.phone %>, <%= timeAgo(m.created_at) %></span><% if (m.error) { %><br><span class="small error-text"><%= m.error %></span><% } %></span><%- badge(WA_STATUS, m.status) %></li><% }) %>
+          </ul>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Timeline</h2></div>
+      <div class="panel-body">
+        <ol class="route">
+          <% order.events.forEach(function (e, i) { %>
+            <li class="<%= i === 0 ? 'now' : 'on' %>"><div class="what"><%= e.message %></div><div class="when"><%= fmtDateTime(e.created_at) %></div></li>
+          <% }) %>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <aside>
+    <section class="panel">
+      <div class="panel-head"><h2>Order status</h2></div>
+      <div class="panel-body status-actions">
+        <% if (next) { %>
+          <form method="post" action="/admin/orders/<%= order.id %>/status"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="status" value="<%= next[0] %>"><button class="btn btn-primary btn-block" type="submit"><%= next[1] %></button></form>
+        <% } else if (order.status === 'packed' && !activeShip) { %>
+          <a class="btn btn-primary btn-block" href="#delivery">Ship this order</a>
+        <% } else if (order.status === 'pending_payment') { %>
+          <p class="small muted mb-0">The customer has not finished paying online. They get a WhatsApp reminder after 30 minutes, or you can share the payment link.</p>
+          <div class="copy-field"><input id="paylink" value="<%= payLink %>" readonly aria-label="Payment link"><button class="btn btn-sm" type="button" data-copy="#paylink">Copy</button></div>
+        <% } %>
+        <% if (!['cancelled'].includes(order.status) && order.status !== 'pending_payment') { %>
+          <details>
+            <summary class="small" style="cursor:pointer;color:var(--muted)">Change status manually</summary>
+            <form method="post" action="/admin/orders/<%= order.id %>/status" style="margin-top:10px">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <select name="status" aria-label="New status"><% Object.keys(ORDER_STATUS).filter(k => !['pending_payment', 'cancelled'].includes(k)).forEach(function (k) { %><option value="<%= k %>" <%= k === order.status ? 'selected' : '' %>><%= ORDER_STATUS[k].label %></option><% }) %></select>
+              <button class="btn btn-sm" type="submit" style="margin-top:8px">Update status</button>
+            </form>
+          </details>
+        <% } %>
+        <% if (!['cancelled', 'delivered', 'returned'].includes(order.status)) { %>
+          <form method="post" action="/admin/orders/<%= order.id %>/cancel" data-confirm="Cancel order #<%= order.number %>? Stock goes back to inventory.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input name="reason" placeholder="Reason for cancelling (optional)" aria-label="Cancellation reason" style="margin-bottom:8px">
+            <button class="btn btn-danger btn-block" type="submit">Cancel order</button>
+          </form>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Payment</h2><%- badge(PAYMENT_STATUS, order.payment_status) %></div>
+      <div class="panel-body">
+        <dl class="kv">
+          <dt>Method</dt><dd><%= providerName %></dd>
+          <dt>Amount</dt><dd class="strong"><%= money(order.total, order.currency) %></dd>
+          <% order.payments.filter(p => p.gateway_payment_id).slice(0, 1).forEach(function (p) { %><dt>Reference</dt><dd class="small"><%= p.gateway_payment_id %></dd><% }) %>
+        </dl>
+        <% if (order.payment_status !== 'paid' && !['cancelled'].includes(order.status)) { %>
+          <form method="post" action="/admin/orders/<%= order.id %>/paid" style="margin-top:14px" data-confirm="Record <%= money(order.total, order.currency) %> as received?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input name="reference" placeholder="UPI / bank reference (optional)" aria-label="Payment reference" style="margin-bottom:8px">
+            <button class="btn btn-block" type="submit">Mark as paid</button>
+          </form>
+        <% } else if (order.payment_status === 'paid' && order.status === 'cancelled') { %>
+          <form method="post" action="/admin/orders/<%= order.id %>/refunded" style="margin-top:14px" data-confirm="Mark this order as refunded?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-block" type="submit">Mark as refunded</button>
+          </form>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Customer</h2><% if (customer) { %><a class="small" href="/admin/customers/<%= customer.id %>"><%= customer.order_count %> order<%= customer.order_count === 1 ? '' : 's' %></a><% } %></div>
+      <div class="panel-body small">
+        <p class="strong mb-0" style="font-size:15px"><%= order.customer_name %></p>
+        <p class="mb-0"><a href="tel:+<%= order.phone %>"><%= prettyPhone(order.phone) %></a></p>
+        <p><a href="mailto:<%= order.email %>"><%= order.email %></a></p>
+        <div class="label">Ship to</div>
+        <p class="mb-0"><%- addressLines(a).map(esc).join('<br>') %></p>
+        <% if (order.note) { %><div class="label" style="margin-top:12px">Customer note</div><p class="mb-0"><%= order.note %></p><% } %>
+        <p class="muted" style="margin-top:12px">WhatsApp updates: <%= order.whatsapp_opt_in ? 'opted in' : 'opted out' %></p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Notes</h2></div>
+      <form class="panel-body" method="post" action="/admin/orders/<%= order.id %>/note">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <textarea name="staff_note" rows="3" style="min-height:80px" placeholder="Only visible to your team" aria-label="Staff note"><%= order.staff_note || '' %></textarea>
+        <button class="btn btn-sm" type="submit" style="margin-top:8px">Save note</button>
+      </form>
+    </section>
+  </aside>
+</div>

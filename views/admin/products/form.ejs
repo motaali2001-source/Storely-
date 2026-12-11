@@ -1,0 +1,147 @@
+<% const isNew = !product.id; const opts = product.options || []; const action = isNew ? '/admin/products' : '/admin/products/' + product.id; %>
+<div class="page-head">
+  <div><a class="back" href="/admin/products"><%- icon('arrowLeft', 16) %>Products</a><h1><%= isNew ? 'Add product' : product.title %></h1></div>
+  <div class="flex">
+    <% if (!isNew && product.status === 'active') { %><a class="btn" href="<%= storeLink %>/products/<%= product.slug %>" target="_blank" rel="noopener"><%- icon('eye', 16) %>View in store</a><% } %>
+    <button class="btn btn-primary" form="product-form" type="submit">Save product</button>
+  </div>
+</div>
+
+<form id="product-form" method="post" action="<%= action %>?_csrf=<%= csrf %>" enctype="multipart/form-data">
+<div class="cols">
+  <div>
+    <section class="panel"><div class="panel-body">
+      <div class="field"><label for="title">Title</label><input id="title" name="title" required maxlength="200" value="<%= product.title || '' %>" placeholder="e.g. Handloom Cotton Kurta"></div>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="8"><%= product.description || '' %></textarea>
+        <span class="hint">Leave a blank line between paragraphs. Start a line with "- " for a bullet point. Wrap words in **double stars** for bold.</span>
+      </div>
+    </div></section>
+
+    <section class="panel" id="media">
+      <div class="panel-head"><h2>Photos</h2><span class="small muted">The first photo is shown in listings</span></div>
+      <div class="panel-body">
+        <% if (product.images.length) { %>
+        <div class="media-grid" style="margin-bottom:14px">
+          <% product.images.forEach(function (img, i) { %>
+            <div class="media-item">
+              <% if (i === 0) { %><span class="main-tag">Main</span><% } %>
+              <img src="<%= img.url %>" alt="">
+              <div class="tools">
+                <% if (i > 0) { %><button class="link-btn" type="submit" formaction="/admin/products/<%= product.id %>/images/<%= img.id %>/main?_csrf=<%= csrf %>" formnovalidate>Make main</button><% } else { %><span></span><% } %>
+                <button class="link-btn link-danger" type="submit" formaction="/admin/products/<%= product.id %>/images/<%= img.id %>/delete?_csrf=<%= csrf %>" formnovalidate data-confirm="Remove this photo?">Remove</button>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+        <% } %>
+        <label class="dropzone"><%- icon('upload', 22) %><span>Add photos: JPG, PNG or WebP, up to 5 MB each</span><input type="file" name="images" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label>
+        <div class="field" style="margin:14px 0 0"><label for="image_urls">Or paste photo links</label><textarea id="image_urls" name="image_urls" rows="2" style="min-height:60px" placeholder="https://… one link per line"></textarea></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2><%= opts.length && !isNew ? 'Price for new variants' : 'Price' %></h2></div>
+      <div class="panel-body"><div class="row">
+        <div class="field"><label for="price">Selling price</label><div class="affix"><span>₹</span><input id="price" name="price" inputmode="decimal" value="<%= toRupees(first.price) %>" placeholder="0"></div></div>
+        <div class="field"><label for="compare_at_price">MRP (optional)</label><div class="affix"><span>₹</span><input id="compare_at_price" name="compare_at_price" inputmode="decimal" value="<%= toRupees(first.compare_at_price) %>"></div><span class="hint">Shown crossed out with the % off</span></div>
+        <div class="field"><label for="cost">Your cost (optional)</label><div class="affix"><span>₹</span><input id="cost" name="cost" inputmode="decimal" value="<%= toRupees(first.cost) %>"></div><span class="hint">Never shown to customers</span></div>
+      </div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Stock & shipping</h2></div>
+      <div class="panel-body">
+        <div class="row">
+          <div class="field"><label for="sku">SKU</label><input id="sku" name="sku" value="<%= first.sku || '' %>"></div>
+          <% if (isNew || !opts.length) { %><div class="field"><label for="inventory_qty">Quantity in stock<%= opts.length ? ' (each variant)' : '' %></label><input id="inventory_qty" name="inventory_qty" inputmode="numeric" value="<%= first.inventory_qty || 0 %>"></div><% } %>
+          <div class="field"><label for="weight_grams">Weight (grams)</label><input id="weight_grams" name="weight_grams" inputmode="numeric" value="<%= first.weight_grams || '' %>" placeholder="e.g. 500"><span class="hint">Used for courier booking</span></div>
+          <div class="field"><label for="barcode">Barcode (optional)</label><input id="barcode" name="barcode" value="<%= first.barcode || '' %>"></div>
+        </div>
+        <label class="check" style="margin-bottom:8px"><input type="checkbox" name="track_inventory" value="1" <%= first.track_inventory ? 'checked' : '' %>> Track stock (stop selling when it runs out)</label>
+        <label class="check"><input type="checkbox" name="allow_backorder" value="1" <%= first.allow_backorder ? 'checked' : '' %>> Keep selling when out of stock (made to order)</label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Variants</h2><span class="small muted">Sizes, colours, materials</span></div>
+      <div class="panel-body">
+        <p class="hint">Add up to three options and separate values with commas. Every combination becomes a variant with its own price and stock.</p>
+        <% for (let i = 0; i < 3; i++) { const o = opts[i] || {}; %>
+          <div class="option-row">
+            <input name="option<%= i + 1 %>_name" placeholder="<%= ['Size', 'Colour', 'Material'][i] %>" value="<%= o.name || '' %>" aria-label="Option <%= i + 1 %> name">
+            <input name="option<%= i + 1 %>_values" placeholder="<%= ['S, M, L, XL', 'Red, Blue, Green', 'Cotton, Linen'][i] %>" value="<%= (o.values || []).join(', ') %>" aria-label="Option <%= i + 1 %> values">
+          </div>
+        <% } %>
+        <% if (opts.length && product.variants.length && !isNew) { %>
+          <div class="table-wrap" style="margin-top:12px;border:1px solid var(--line);border-radius:var(--r-md)"><table class="table variant-table">
+            <thead><tr><th>Variant</th><th>Price (₹)</th><th>MRP (₹)</th><th>SKU</th><th>Stock</th></tr></thead>
+            <tbody>
+            <% product.variants.forEach(function (v) { %>
+              <tr>
+                <td class="strong nowrap"><%= v.title %></td>
+                <td><input name="variants[v<%= v.id %>][price]" value="<%= toRupees(v.price) %>" inputmode="decimal" aria-label="<%= v.title %> price" style="width:90px"></td>
+                <td><input name="variants[v<%= v.id %>][compare_at_price]" value="<%= toRupees(v.compare_at_price) %>" inputmode="decimal" aria-label="<%= v.title %> MRP" style="width:90px"></td>
+                <td><input name="variants[v<%= v.id %>][sku]" value="<%= v.sku || '' %>" aria-label="<%= v.title %> SKU" style="min-width:120px"></td>
+                <td><input name="variants[v<%= v.id %>][inventory_qty]" value="<%= v.inventory_qty %>" inputmode="numeric" aria-label="<%= v.title %> stock" style="width:72px"></td>
+              </tr>
+            <% }) %>
+            </tbody>
+          </table></div>
+        <% } else if (opts.length || isNew) { %>
+          <p class="hint mb-0">Variants are created when you save.</p>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Search engine listing</h2></div>
+      <div class="panel-body">
+        <div class="field"><label for="seo_title">Page title</label><input id="seo_title" name="seo_title" maxlength="70" value="<%= product.seo_title || '' %>" placeholder="<%= product.title || 'Defaults to the product title' %>"></div>
+        <div class="field"><label for="seo_description">Meta description</label><textarea id="seo_description" name="seo_description" rows="2" style="min-height:64px" maxlength="320"><%= product.seo_description || '' %></textarea></div>
+        <div class="field"><label for="slug">URL</label><div class="affix"><span>/products/</span><input id="slug" name="slug" value="<%= product.slug || '' %>" placeholder="created from the title"></div></div>
+      </div>
+    </section>
+  </div>
+
+  <aside>
+    <section class="panel"><div class="panel-body">
+      <div class="field"><label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="active" <%= product.status === 'active' ? 'selected' : '' %>>Active — visible in your store</option>
+          <option value="draft" <%= product.status === 'draft' ? 'selected' : '' %>>Draft — hidden</option>
+          <option value="archived" <%= product.status === 'archived' ? 'selected' : '' %>>Archived</option>
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" name="featured" value="1" <%= product.featured ? 'checked' : '' %>> Feature on the home page</label>
+    </div></section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Collections</h2><a class="small" href="/admin/collections/new">New</a></div>
+      <div class="panel-body">
+        <% if (collections.length) { collections.forEach(function (c) { %>
+          <label class="check" style="margin-bottom:8px"><input type="checkbox" name="collections[]" value="<%= c.id %>" <%= product.collectionIds.includes(c.id) ? 'checked' : '' %>> <%= c.title %></label>
+        <% }) } else { %><p class="hint mb-0">Group products into collections like "Sarees" or "New arrivals". <a href="/admin/collections/new">Create one</a></p><% } %>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Organisation</h2></div>
+      <div class="panel-body">
+        <div class="field"><label for="brand">Brand</label><input id="brand" name="brand" value="<%= product.brand || '' %>"></div>
+        <div class="field"><label for="product_type">Product type</label><input id="product_type" name="product_type" value="<%= product.product_type || '' %>" placeholder="e.g. Kurta"></div>
+        <div class="field"><label for="tags">Tags</label><input id="tags" name="tags" value="<%= product.tags || '' %>" placeholder="cotton, summer"><span class="hint">Comma separated. Used in search.</span></div>
+        <div class="field"><label for="hsn">HSN code</label><input id="hsn" name="hsn" value="<%= product.hsn || '' %>" placeholder="For GST invoices"></div>
+      </div>
+    </section>
+
+    <% if (!isNew) { %>
+    <section class="panel"><div class="panel-body">
+      <button class="btn btn-danger btn-block" type="submit" formaction="/admin/products/<%= product.id %>/delete?_csrf=<%= csrf %>" formnovalidate data-confirm="Delete <%= product.title %>? This cannot be undone.">Delete product</button>
+    </div></section>
+    <% } %>
+  </aside>
+</div>
+<div class="flex" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" type="submit">Save product</button></div>
+</form>

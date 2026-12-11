@@ -1,0 +1,11 @@
+<div class="wrap narrow-page" style="max-width:520px">
+  <h1>Track your order</h1>
+  <p class="muted">Enter your order number and the mobile number or email you used at checkout.</p>
+  <% if (error) { %><div class="alert-box" style="margin-bottom:16px"><%= error %></div><% } %>
+  <form method="post" action="<%= base %>/track">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field"><label for="number">Order number</label><input id="number" name="number" required inputmode="numeric" placeholder="e.g. 1042" value="<%= values.number || '' %>"></div>
+    <div class="field"><label for="contact">Mobile number or email</label><input id="contact" name="contact" required value="<%= values.contact || '' %>"></div>
+    <button class="btn btn-brand btn-lg btn-block" type="submit">Track order</button>
+  </form>
+</div>

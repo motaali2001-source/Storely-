@@ -1,0 +1,27 @@
+<div class="page-head">
+  <div><h1>Discounts</h1><div class="sub">Coupon codes customers enter at checkout.</div></div>
+  <a class="btn btn-primary" href="/admin/discounts/new"><%- icon('plus', 16) %>Create discount</a>
+</div>
+<section class="panel">
+  <% if (list.length) { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Code</th><th>Discount</th><th>Minimum order</th><th>Used</th><th>Status</th></tr></thead>
+    <tbody>
+    <% list.forEach(function (d) {
+         const expired = d.ends_at && d.ends_at < now;
+         const used = d.usage_limit && d.used_count >= d.usage_limit;
+         const st = !d.active ? ['Off', 'neutral'] : expired ? ['Expired', 'warning'] : used ? ['Used up', 'warning'] : d.starts_at && d.starts_at > now ? ['Scheduled', 'info'] : ['Active', 'success']; %>
+      <tr data-href="/admin/discounts/<%= d.id %>">
+        <td><a class="strong" href="/admin/discounts/<%= d.id %>"><%= d.code %></a></td>
+        <td><%= d.type === 'percent' ? d.value + '% off' : d.type === 'fixed' ? money(d.value, store.currency) + ' off' : 'Free shipping' %></td>
+        <td class="num"><%= d.min_subtotal ? money(d.min_subtotal, store.currency) : 'None' %></td>
+        <td class="num"><%= d.used_count %><%= d.usage_limit ? ' / ' + d.usage_limit : '' %></td>
+        <td><span class="badge badge-<%= st[1] %>"><%= st[0] %></span></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } else { %>
+    <div class="empty"><h3>No discount codes yet</h3><p>Create codes like WELCOME10 for first orders or DIWALI20 for festive sales.</p><a class="btn btn-primary" href="/admin/discounts/new">Create discount</a></div>
+  <% } %>
+</section>

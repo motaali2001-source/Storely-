@@ -1,0 +1,33 @@
+<% const isNew = !collection.id; %>
+<div class="page-head">
+  <div><a class="back" href="/admin/collections"><%- icon('arrowLeft', 16) %>Collections</a><h1><%= isNew ? 'Create collection' : collection.title %></h1></div>
+  <% if (!isNew) { %><a class="btn" href="<%= storeLink %>/collections/<%= collection.slug %>" target="_blank" rel="noopener"><%- icon('eye', 16) %>View in store</a><% } %>
+</div>
+<form method="post" action="<%= isNew ? '/admin/collections' : '/admin/collections/' + collection.id %>?_csrf=<%= csrf %>" enctype="multipart/form-data">
+<div class="cols">
+  <div>
+    <section class="panel"><div class="panel-body">
+      <div class="field"><label for="title">Title</label><input id="title" name="title" required value="<%= collection.title || '' %>" placeholder="e.g. Festive picks"></div>
+      <div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="4"><%= collection.description || '' %></textarea></div>
+    </div></section>
+    <% if (!isNew) { %>
+    <section class="panel">
+      <div class="panel-head"><h2>Products in this collection</h2><span class="small muted">Add products from each product page</span></div>
+      <% if (products.length) { %>
+        <ul class="mini-list"><% products.forEach(function (p) { %><li><a class="flex" href="/admin/products/<%= p.id %>"><% if (p.image) { %><img class="thumb-sm" src="<%= p.image %>" alt=""><% } %><%= p.title %></a><%- badge({ active: { label: 'Active', tone: 'success' }, draft: { label: 'Draft', tone: 'neutral' }, archived: { label: 'Archived', tone: 'warning' } }, p.status) %></li><% }) %></ul>
+      <% } else { %><div class="panel-body muted small">No products yet. Open a product and tick this collection.</div><% } %>
+    </section>
+    <% } %>
+  </div>
+  <aside>
+    <section class="panel"><div class="panel-body">
+      <% if (collection.image_url) { %><img src="<%= collection.image_url %>" alt="" style="border-radius:8px;margin-bottom:10px"><label class="check" style="margin-bottom:12px"><input type="checkbox" name="remove_image" value="1"> Remove image</label><% } %>
+      <div class="field"><label for="image">Cover image</label><input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp"><span class="hint">Optional. Without one, the first product photo is used.</span></div>
+      <label class="check" style="margin-bottom:12px"><input type="checkbox" name="featured" value="1" <%= collection.featured ? 'checked' : '' %>> Show on the home page</label>
+      <div class="field"><label for="sort_order">Menu position</label><input id="sort_order" name="sort_order" inputmode="numeric" value="<%= collection.sort_order || 0 %>"><span class="hint">Lower numbers appear first</span></div>
+      <button class="btn btn-primary btn-block" type="submit">Save collection</button>
+      <% if (!isNew) { %><button class="btn btn-danger btn-block" style="margin-top:8px" type="submit" formaction="/admin/collections/<%= collection.id %>/delete?_csrf=<%= csrf %>" formnovalidate data-confirm="Delete this collection? Products stay in your store.">Delete collection</button><% } %>
+    </div></section>
+  </aside>
+</div>
+</form>

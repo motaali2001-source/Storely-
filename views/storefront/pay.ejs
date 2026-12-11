@@ -1,0 +1,69 @@
+<div class="wrap">
+  <div class="pay-card">
+    <h1>Complete your payment</h1>
+    <p class="muted mb-0">Order #<%= order.number %> from <%= store.name %></p>
+    <div class="pay-amount"><%= money(order.total, order.currency) %></div>
+    <% if (error) { %><div class="alert-box" style="margin-bottom:16px"><%= error %></div><% } %>
+
+    <% if (gateway && gateway.kind === 'razorpay') { %>
+      <button class="btn btn-brand btn-lg btn-block" id="pay-btn" type="button">Pay securely</button>
+      <form id="rzp-form" method="post" action="<%= gateway.callbackUrl %>">
+        <input type="hidden" name="razorpay_order_id"><input type="hidden" name="razorpay_payment_id"><input type="hidden" name="razorpay_signature">
+      </form>
+      <p class="small muted" id="pay-msg" style="margin-top:10px">A secure payment window will open. UPI, cards, netbanking and wallets are accepted.</p>
+      <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+      <script>
+        (function () {
+          var opts = <%- jsonScript(gateway.options) %>;
+          var f = document.getElementById('rzp-form');
+          opts.handler = function (r) {
+            f.razorpay_order_id.value = r.razorpay_order_id;
+            f.razorpay_payment_id.value = r.razorpay_payment_id;
+            f.razorpay_signature.value = r.razorpay_signature;
+            f.submit();
+          };
+          opts.modal = { ondismiss: function () { document.getElementById('pay-msg').textContent = 'Payment window closed. Tap "Pay securely" to try again.'; } };
+          var rzp = new Razorpay(opts);
+          rzp.on('payment.failed', function (r) { document.getElementById('pay-msg').textContent = (r.error && r.error.description) || 'Payment failed. Please try again.'; });
+          document.getElementById('pay-btn').addEventListener('click', function () { rzp.open(); });
+          rzp.open();
+        })();
+      </script>
+    <% } else if (gateway && gateway.kind === 'cashfree') { %>
+      <button class="btn btn-brand btn-lg btn-block" id="pay-btn" type="button">Pay securely</button>
+      <p class="small muted" style="margin-top:10px">You will be taken to a secure Cashfree page to pay.</p>
+      <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+      <script>
+        (function () {
+          var cashfree = Cashfree({ mode: <%- jsonScript(gateway.mode) %> });
+          function go() { cashfree.checkout({ paymentSessionId: <%- jsonScript(gateway.sessionId) %>, redirectTarget: '_self' }); }
+          document.getElementById('pay-btn').addEventListener('click', go);
+          go();
+        })();
+      </script>
+    <% } else if (gateway && gateway.kind === 'form') { %>
+      <form id="gw-form" method="post" action="<%= gateway.action %>">
+        <% Object.entries(gateway.fields).forEach(function ([k, v]) { %><input type="hidden" name="<%= k %>" value="<%= v %>"><% }) %>
+        <button class="btn btn-brand btn-lg btn-block" type="submit">Continue to payment</button>
+      </form>
+      <p class="small muted" style="margin-top:10px">Taking you to the secure payment page…</p>
+      <script>document.getElementById('gw-form').submit();</script>
+    <% } else if (!error) { %>
+      <a class="btn btn-brand btn-lg btn-block" href="<%= base %>/pay/<%= order.token %>">Pay securely</a>
+    <% } %>
+
+    <% if (methods.length) { %>
+      <details style="margin-top:22px" <%= error ? 'open' : '' %>>
+        <summary class="strong" style="cursor:pointer">Pay another way</summary>
+        <form method="post" action="<%= base %>/pay/<%= order.token %>/method" style="margin-top:12px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <% methods.forEach(function (m) { %>
+            <label class="choice"><input type="radio" name="payment_method" value="<%= m.code %>" <%= m.code === order.payment_method ? 'checked' : '' %>><span><span class="c-title"><%= m.label %></span><% if (m.code === 'cod' && m.fee) { %><br><span class="c-sub">+<%= money(m.fee, order.currency) %> COD charge</span><% } %></span></label>
+          <% }) %>
+          <button class="btn btn-block" type="submit">Continue</button>
+        </form>
+      </details>
+    <% } %>
+    <p class="small muted" style="margin:18px 0 0">Your order is saved. You can come back to this page any time to finish paying.</p>
+  </div>
+</div>

@@ -1,0 +1,97 @@
+<% const connected = cfg.enabled && cfg.creds.phone_number_id && cfg.creds.access_token; const evs = cfg.settings.events || {}; %>
+<div class="page-head">
+  <div><h1>WhatsApp</h1><div class="sub">Send order confirmations, shipping and delivery updates from your own WhatsApp Business number.</div></div>
+  <div class="flex">
+    <% if (connected) { %><span class="badge badge-success">Connected</span><% } else { %><span class="badge badge-neutral">Not connected</span><% } %>
+    <a class="btn" href="/admin/whatsapp/messages">Message log</a>
+  </div>
+</div>
+
+<% if (connected) { %>
+<div class="kpis">
+  <div class="kpi"><div class="k-label">Sent, last 30 days</div><div class="k-value num"><%= (stats.sent || 0) + (stats.delivered || 0) + (stats.read || 0) %></div></div>
+  <div class="kpi"><div class="k-label">Delivered</div><div class="k-value num"><%= (stats.delivered || 0) + (stats.read || 0) %></div></div>
+  <div class="kpi"><div class="k-label">Read</div><div class="k-value num"><%= stats.read || 0 %></div></div>
+  <div class="kpi"><div class="k-label">Failed</div><div class="k-value num"><%= stats.failed || 0 %></div></div>
+</div>
+<% } %>
+
+<div class="cols">
+  <div>
+    <form class="panel" method="post" action="/admin/whatsapp/connection">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="panel-head"><h2>Connection</h2><span class="small muted">WhatsApp Cloud API by Meta</span></div>
+      <div class="panel-body">
+        <label class="check" style="margin-bottom:16px"><input type="checkbox" name="enabled" value="1" <%= cfg.enabled ? 'checked' : '' %>> <strong>Send WhatsApp messages from this store</strong></label>
+        <div class="row">
+          <div class="field"><label for="pnid">Phone number ID</label><input id="pnid" name="phone_number_id" value="<%= cfg.creds.phone_number_id || '' %>" autocomplete="off"></div>
+          <div class="field"><label for="waba">WhatsApp Business Account ID</label><input id="waba" name="waba_id" value="<%= cfg.creds.waba_id || '' %>" autocomplete="off"></div>
+        </div>
+        <div class="field"><label for="tok">Permanent access token</label><input id="tok" name="access_token" type="password" autocomplete="off" placeholder="<%= cfg.creds.access_token ? 'Saved. Leave blank to keep it.' : 'EAAG…' %>"><span class="hint">Create a System User in Meta Business Settings with the whatsapp_business_messaging permission and generate a token that does not expire.</span></div>
+        <div class="field"><label for="sec">App secret <span class="muted">(recommended)</span></label><input id="sec" name="app_secret" type="password" autocomplete="off" placeholder="<%= cfg.creds.app_secret ? 'Saved. Leave blank to keep it.' : '' %>"><span class="hint">Used to check that webhook messages really come from Meta.</span></div>
+        <div class="row">
+          <div class="field"><label for="lang">Template language code</label><input id="lang" name="lang" value="<%= cfg.settings.lang || 'en' %>"><span class="hint">en, en_US, hi…</span></div>
+          <div class="field"><label for="alert">Your number for new-order alerts</label><input id="alert" name="alert_phone" value="<%= cfg.settings.alert_phone || '' %>" placeholder="98XXXXXXXX"></div>
+        </div>
+      </div>
+      <div class="panel-foot"><button class="btn btn-primary" type="submit">Save connection</button></div>
+    </form>
+
+    <form class="panel" id="events" method="post" action="/admin/whatsapp/events">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="panel-head"><h2>Automatic order updates</h2></div>
+      <div class="panel-body small muted" style="padding-bottom:0">Each update uses a message template approved by Meta. Create the templates in WhatsApp Manager with the suggested text, wait for approval (usually minutes), then enter the template names here. Customers who replied STOP are skipped automatically.</div>
+      <% Object.entries(events).forEach(function ([key, e]) { const c = evs[key] || {}; %>
+        <div class="panel-section">
+          <div class="spread">
+            <label class="check"><input type="checkbox" name="events[<%= key %>][enabled]" value="1" <%= c.enabled ? 'checked' : '' %>> <strong><%= e.label %></strong></label>
+            <span class="small muted"><%= e.to === 'merchant' ? 'Sent to you' : 'Sent to the customer' %></span>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field"><label class="small" for="t-<%= key %>">Template name</label><input id="t-<%= key %>" name="events[<%= key %>][template]" value="<%= c.template || '' %>" placeholder="<%= e.template %>"></div>
+            <div class="field"><label class="small" for="l-<%= key %>">Language (optional)</label><input id="l-<%= key %>" name="events[<%= key %>][lang]" value="<%= c.lang || '' %>" placeholder="<%= cfg.settings.lang || 'en' %>"></div>
+          </div>
+          <details>
+            <summary class="small" style="cursor:pointer;color:var(--neel-2);font-weight:560">Suggested template text</summary>
+            <div class="code" style="margin-top:8px"><%= e.sample %></div>
+            <p class="small muted" style="margin:6px 0 0">Variables: <%= e.params.map((p, i) => '{{' + (i + 1) + '}} ' + p).join(', ') %>. Category: Utility.</p>
+          </details>
+        </div>
+      <% }) %>
+      <div class="panel-foot"><button class="btn btn-primary" type="submit">Save updates</button></div>
+    </form>
+  </div>
+
+  <aside>
+    <section class="panel" id="test">
+      <div class="panel-head"><h2>Send a test</h2></div>
+      <form class="panel-body" method="post" action="/admin/whatsapp/test">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label for="to">Your WhatsApp number</label><input id="to" name="to" required placeholder="98XXXXXXXX"></div>
+        <div class="row">
+          <div class="field"><label for="tt">Template</label><input id="tt" name="template" value="hello_world"></div>
+          <div class="field"><label for="tl">Language</label><input id="tl" name="lang" value="en_US"></div>
+        </div>
+        <button class="btn" type="submit"><%- icon('send', 16) %>Send test</button>
+        <p class="hint" style="margin-top:8px">hello_world is available on every new WhatsApp Business account.</p>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Webhook</h2></div>
+      <div class="panel-body small">
+        <p>In your Meta app, open <strong>WhatsApp → Configuration</strong>, paste this callback URL and verify token, then subscribe to the <strong>messages</strong> field. This brings in delivery and read receipts and customer replies.</p>
+        <label class="label" for="wh">Callback URL</label>
+        <div class="copy-field" style="margin:6px 0 10px"><input id="wh" value="<%= webhook %>" readonly><button class="btn btn-sm" type="button" data-copy="#wh">Copy</button></div>
+        <label class="label" for="vt">Verify token</label>
+        <div class="copy-field" style="margin-top:6px"><input id="vt" value="<%= cfg.creds.verify_token || 'Save the connection to create one' %>" readonly><button class="btn btn-sm" type="button" data-copy="#vt">Copy</button></div>
+        <p class="muted" style="margin:10px 0 0">API version <%= graphVersion %>. Change it with WHATSAPP_GRAPH_VERSION.</p>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Recent messages</h2><a class="small" href="/admin/whatsapp/messages">All</a></div>
+      <% if (recent.length) { %>
+        <ul class="mini-list"><% recent.forEach(function (m) { %><li><span class="small"><%= m.direction === 'in' ? 'From' : 'To' %> +<%= m.phone %><br><span class="muted"><%= m.template ? (events[m.event] ? events[m.event].label : m.template) : (m.body || '').slice(0, 40) %></span></span><%- badge(WA_STATUS, m.status) %></li><% }) %></ul>
+      <% } else { %><div class="panel-body small muted">Messages you send and receive show up here.</div><% } %>
+    </section>
+  </aside>
+</div>

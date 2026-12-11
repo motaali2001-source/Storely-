@@ -1,0 +1,42 @@
+<div class="page-head">
+  <div><h1>Products</h1><div class="sub"><%= pg.total %> product<%= pg.total === 1 ? '' : 's' %><% if (plan && plan.product_limit) { %> of <%= plan.product_limit %> on your <%= plan.name %> plan<% } %></div></div>
+  <div class="flex">
+    <a class="btn" href="/admin/products/import"><%- icon('upload', 16) %>Import</a>
+    <a class="btn" href="/admin/products/export.csv"><%- icon('download', 16) %>Export</a>
+    <a class="btn btn-primary" href="/admin/products/new"><%- icon('plus', 16) %>Add product</a>
+  </div>
+</div>
+<section class="panel">
+  <nav class="tabs" aria-label="Filter by status">
+    <% [['', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived']].forEach(function ([k, label]) { %>
+      <a class="<%= status === k ? 'active' : '' %>" href="/admin/products<%= qs({ status: k, q }) %>"><%= label %><span class="n"><%= k ? (counts[k] || 0) : Object.values(counts).reduce((a, b) => a + b, 0) %></span></a>
+    <% }) %>
+  </nav>
+  <form class="filters" method="get">
+    <% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %>
+    <input type="search" name="q" value="<%= q %>" placeholder="Search by title, tag or SKU" aria-label="Search products">
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <% if (products.length) { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th style="width:56px"></th><th>Product</th><th>Status</th><th>Stock</th><th>Price</th><th class="hide-sm">Variants</th></tr></thead>
+    <tbody>
+    <% products.forEach(function (p) { %>
+      <tr data-href="/admin/products/<%= p.id %>">
+        <td><% if (p.image) { %><img class="thumb" src="<%= p.image %>" alt=""><% } else { %><span class="thumb" style="display:grid;place-items:center"><%- icon('products', 18) %></span><% } %></td>
+        <td><a class="strong" href="/admin/products/<%= p.id %>"><%= p.title %></a><% if (p.featured) { %><div class="small muted">Featured on home page</div><% } %></td>
+        <td><%- badge({ active: { label: 'Active', tone: 'success' }, draft: { label: 'Draft', tone: 'neutral' }, archived: { label: 'Archived', tone: 'warning' } }, p.status) %></td>
+        <td class="num"><% if (p.stock === null) { %><span class="muted">Not tracked</span><% } else if (p.stock <= 0) { %><span class="stock-out">Out of stock</span><% } else { %><span class="<%= p.stock <= store.settings.low_stock_threshold ? 'stock-low' : '' %>"><%= p.stock %> in stock</span><% } %></td>
+        <td class="num"><%= money(p.min_price, store.currency) %><%= p.max_price > p.min_price ? ' – ' + money(p.max_price, store.currency) : '' %></td>
+        <td class="hide-sm num"><%= p.variant_count > 1 ? p.variant_count : '—' %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <%- include('../../partials/pager') %>
+  <% } else if (q || status) { %>
+    <div class="empty"><h3>No products match</h3><p>Try a different search or clear the filter.</p><a class="btn" href="/admin/products">Clear filters</a></div>
+  <% } else { %>
+    <div class="empty"><h3>Add your first product</h3><p>Add photos, a price and stock. You can also import a CSV from another platform.</p><div class="flex" style="justify-content:center"><a class="btn btn-primary" href="/admin/products/new">Add product</a><a class="btn" href="/admin/products/import">Import CSV</a></div></div>
+  <% } %>
+</section>
