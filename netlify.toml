@@ -1,0 +1,38 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# How Netlify builds and runs the platform. docs/GO-LIVE.md, "Netlify", has the steps.
+# The database, the keys and the demo stores are made by scripts/host.ts, which "npm run build" starts first.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
+  NPM_FLAGS = "--include=dev" # the build needs TypeScript, also if someone sets NODE_ENV=production
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Timed work. Once a day (03:30 UTC is nine in the morning in India) lets the database sleep, so the free plan lasts.
+# With paying stores on a paid plan, change it to "* * * * *", every minute.
+[functions."timed"]
+  schedule = "30 3 * * *"
+  included_files = [".env.production"]
+
+# These files never change under the same name.
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/scan/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/media/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -1,0 +1,9 @@
+import Link from 'next/link'
+import type { Outlet } from '#core/types.ts'
+import { Icon, type IconName } from '#ui/icon.tsx'
+export type Tab = [href: string, icon: IconName, label: string, n?: number]
+export const Crew = ({ title, sub, action, tabs, at, children }: { title: string; sub?: React.ReactNode; action?: React.ReactNode; tabs: Tab[]; at: string; children: React.ReactNode }) => <div className="crew"><header><div><b>{title}</b>{sub && <small>{sub}</small>}</div>{action}</header><main>{children}</main><nav className="bar" aria-label="Main">{tabs.map(([h, i, l, n]) => <Link key={h} href={h} aria-current={h === at ? 'page' : undefined}><Icon n={i} size={24} />{l}{!!n && <span className="n">{n}</span>}</Link>)}</nav></div>
+/** Only what the store has switched on for this shop. */
+export const sellerTabs = (base: string, me: Pick<Outlet, 'kind' | 'rights'>, n?: number): Tab[] => ([[`${base}/seller`, 'bag', 'Orders', n], me.rights.includes('bill') && [`${base}/seller/sell`, 'scan', 'Sell'], [`${base}/seller/stock`, 'box', 'Stock'], me.rights.includes('returns') && [`${base}/seller/returns`, 'return', 'Returns'], [`${base}/seller/money`, 'cash', me.kind === 'partner' ? 'Money' : 'Today']] as (Tab | false)[]).filter((t): t is Tab => !!t)
+export const riderTabs = (base: string, n?: number): Tab[] => [[`${base}/rider`, 'bike', 'Deliveries', n], [`${base}/rider/money`, 'cash', 'Money']]
+export const manifest = (name: string, base: string, app: 'seller' | 'rider') => Response.json({ name: `${name} ${app === 'seller' ? 'shop' : 'rider'}`, short_name: app === 'seller' ? 'Shop' : 'Rider', id: `${base}/${app}`, start_url: `${base}/${app}`, scope: `${base}/${app}`, display: 'standalone', background_color: '#2b0e30', theme_color: '#2b0e30', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'public, max-age=3600' } })
