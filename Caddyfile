@@ -1,0 +1,21 @@
+{
+	email {$ACME_EMAIL}
+	# A certificate is made the first time an address is opened, but only if the app says it belongs to a store.
+	on_demand_tls {
+		ask http://app:3000/api/tls-ask
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+http:// {
+	redir https://{host}{uri} permanent
+}

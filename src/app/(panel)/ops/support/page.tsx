@@ -1,0 +1,23 @@
+import Link from 'next/link'
+import { db } from '#core/db.ts'
+import { ago, plural } from '#core/format.ts'
+import { TICKET, type Ticket } from '#core/platform.ts'
+import { cursor, fromCursor, qs } from '#admin/cursor.ts'
+import { Icon } from '#ui/icon.tsx'
+import { Badge, Head, None, Segs } from '#ui/kit.tsx'
+import { ops } from '#web/session.ts'
+export const metadata = { title: 'Support' }
+type SP = { show?: string; q?: string; before?: string }
+export default async function Support({ searchParams }: { searchParams: Promise<SP> }) {
+  const me = await ops(), sp = await searchParams, at = ['answered', 'done', 'all', 'mine'].includes(sp.show ?? '') ? sp.show! : 'open', c = fromCursor(sp.before), like = `%${(sp.q ?? '').trim().replace(/[%_\\]/g, '\\$&')}%`
+  // Stores first, so both halves of the search go through an index.
+  const called = sp.q?.trim() ? (await db`select id from stores where name ilike ${like} limit 200`).map((r) => r.id as number) : []
+  const [rows, [n], [t]] = await Promise.all([db<(Ticket & { cur: string; store: string; owner: string | null; text: string; n: number })[]>`select t.*, t.last_at::text as cur, s.name as store, o.name as owner, m.body as text, (select count(*)::int from ticket_messages where ticket_id = t.id) as n from tickets t join stores s on s.id = t.store_id left join users o on o.id = t.owner_id left join lateral (select left(body, 160) as body from ticket_messages where ticket_id = t.id and not private order by id desc limit 1) m on true
+      where ${at === 'all' ? db`true` : at === 'mine' ? db`t.owner_id = ${me.id} and t.status <> 'done'` : db`t.status = ${at}`} ${sp.q?.trim() ? db`and (t.subject ilike ${like} or t.store_id = any(${called}::bigint[]))` : db``} ${c ? db`and (t.last_at, t.id) < (${c.at}::timestamptz, ${c.id})` : db``} order by ${at === 'open' && !c ? db`t.urgent desc,` : db``} t.last_at desc, t.id desc limit 41`,
+    db`select count(*) filter (where status = 'open')::int as open, count(*) filter (where status <> 'done' and owner_id = ${me.id})::int as mine from tickets where status <> 'done'`,
+    db`select avg(extract(epoch from first_answer_at - created_at) / 60)::int as mins, avg(stars)::float as stars, count(stars)::int as rated, count(*)::int as n from tickets where created_at > now() - interval '30 days'`])
+  const list = rows.slice(0, 40), wait = t!.mins == null ? null : t!.mins < 60 ? `${t!.mins} min` : t!.mins < 2880 ? `${Math.round(t!.mins / 60)} h` : plural(Math.round(t!.mins / 1440), 'day')
+  return <div className="main slim"><Head title="Support" sub={t!.n ? [`${plural(t!.n, 'question')} in 30 days`, wait && `first answer after ${wait} on average`, t!.rated && `rated ${t!.stars.toFixed(1)} of 5`].filter(Boolean).join(', ') : 'Questions from the people who run the stores'} />
+    <section className="panel"><Segs at={at} items={[['open', 'Waiting for us', '/ops/support', n!.open], ['mine', 'Mine', '/ops/support?show=mine', n!.mine], ['answered', 'Answered', '/ops/support?show=answered'], ['done', 'Solved', '/ops/support?show=done'], ['all', 'All', '/ops/support?show=all']]} /><form className="finder" action="/ops/support">{at !== 'open' && <input type="hidden" name="show" value={at} />}<label className="q"><Icon n="search" size={18} /><input className="in" name="q" defaultValue={sp.q} placeholder="Subject or store" aria-label="Find conversations" /></label><button className="b">Find</button></form>
+      {list.length ? <><ul>{list.map((r) => <li key={r.id}><Link className="line" href={`/ops/support/${r.id}`} style={{ padding: '.85rem 1.1rem', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'start' }}><span style={{ minWidth: 0 }}><b className="strong">{r.subject}</b> {r.urgent && r.status !== 'done' && <Badge tone="bad">Urgent</Badge>} {at !== r.status && <Badge tone={TICKET[r.status].tone}>{TICKET[r.status].label}</Badge>}<span className="clip mute">{r.text}</span><span className="small mute">{r.store}, {plural(r.n, 'message')}{r.owner && `, ${r.owner}`}{r.stars && `, ${r.stars} of 5`}</span></span><span className="mute small nowrap">{ago(r.last_at)}</span></Link></li>)}</ul>{(sp.before || rows.length > 40) && <div className="pager"><span /><span className="rowx">{sp.before && <Link className="b sm" href={qs('/ops/support', sp, { before: undefined })}>First page</Link>}{rows.length > 40 && <Link className="b sm" href={qs('/ops/support', sp, { before: cursor(list.at(-1)!) })}>Next page</Link>}</span></div>}</> : <None icon="check" title={at === 'open' ? 'Everyone has an answer' : 'Nothing here'}>{at === 'open' ? 'New questions come in here and by email.' : 'Try another tab.'}</None>}</section></div>
+}

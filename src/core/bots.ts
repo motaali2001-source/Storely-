@@ -1,0 +1,3 @@
+// Which search engine or AI is visiting. No database here, so the request proxy can use it anywhere.
+export const BOTS: [RegExp, string][] = [[/Googlebot|Google-InspectionTool|Storebot-Google/i, 'Google'], [/bingbot/i, 'Bing'], [/GPTBot|OAI-SearchBot|ChatGPT-User/i, 'ChatGPT'], [/ClaudeBot|Claude-User|Claude-SearchBot/i, 'Claude'], [/PerplexityBot|Perplexity-User/i, 'Perplexity'], [/facebookexternalhit|meta-externalagent/i, 'Meta'], [/WhatsApp/i, 'WhatsApp'], [/YandexBot/i, 'Yandex'], [/DuckDuckBot/i, 'DuckDuckGo'], [/Applebot/i, 'Apple']]
+export const botName = (ua: string | null) => (ua && /bot|crawl|spider|external|google|whatsapp|claude|gpt|perplexity/i.test(ua) ? (BOTS.find(([r]) => r.test(ua))?.[1] ?? 'Other') : null)

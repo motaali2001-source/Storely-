@@ -1,28 +1,58 @@
 {
-  "name": "commerce-saas",
-  "version": "1.0.0",
-  "description": "Multi-store e-commerce SaaS: merchant admin, storefronts, custom domains, WhatsApp Cloud API, payment gateways, delivery tracking",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "seed": "node src/db/seed.js --reset",
-    "test": "node test/smoke.js"
-  },
-  "license": "UNLICENSED",
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "better-sqlite3": "^13.2.0",
-    "cookie-session": "^2.1.1",
-    "dotenv": "^16.6.1",
-    "ejs": "^7.0.2",
-    "express": "^5.3.0",
-    "multer": "^2.5.0",
-    "nodemailer": "^10.6.6",
-    "qrcode": "^1.5.4"
-  },
+  "name": "storely",
+  "version": "2.0.0",
   "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": "^22.18 || 24.x"
+  },
+  "imports": {
+    "#core/*": "./src/core/*",
+    "#web/*": "./src/web/*",
+    "#store/*": "./src/store/*",
+    "#ui/*": "./src/ui/*",
+    "#admin/*": "./src/admin/*",
+    "#crew/*": "./src/crew/*"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "prebuild": "node scripts/host.ts",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:setup": "node --env-file-if-exists=.env scripts/migrate.ts && node --env-file-if-exists=.env scripts/seed.ts",
+    "db:demo": "node --env-file-if-exists=.env scripts/migrate.ts && node --env-file-if-exists=.env scripts/seed.ts --demo",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "db:reset": "node --env-file-if-exists=.env scripts/migrate.ts --reset && node --env-file-if-exists=.env scripts/seed.ts --demo",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e.ts",
+    "bench:load": "node --env-file-if-exists=.env scripts/bench-seed.ts",
+    "bench:indexes": "node --env-file-if-exists=.env scripts/bench-indexes.ts",
+    "bench:http": "node --env-file-if-exists=.env scripts/bench-http.ts"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15",
+    "@vercel/blob": "^3.0.1",
+    "next": "16.5.3",
+    "nodemailer": "^10.0.0",
+    "postgres": "4.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "^0.35.6",
+    "uqr": "^0.1.0",
+    "zod": "^4.6.7",
+    "zxing-wasm": "^3.1.9"
+  },
+  "devDependencies": {
+    "@netlify/database": "^2.0.6",
+    "@types/node": "^24.19.5",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "autocannon": "^9.0.0",
+    "playwright-core": "^1.63.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }

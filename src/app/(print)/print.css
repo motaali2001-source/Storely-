@@ -1,0 +1,21 @@
+/* The GST invoice: plain, black on white, one A4 page. */
+.bill { max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem; color: #1c1420;
+  & .noprint { margin-bottom: 1.25rem; }
+  & header, & > section { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; margin-bottom: 1.5rem; }
+  & h1 { font-size: 1.45rem; }
+  & h2 { font-size: 1.1rem; }
+  & table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  & th, & td { padding: .5rem .45rem; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+  & th { font-weight: 700; border-bottom-color: #1c1420; }
+  & .amt { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  & td small { display: block; color: #665a6b; }
+  & dl { display: grid; grid-template-columns: 1fr auto; row-gap: .35rem; max-width: 20rem; margin: 1rem 0 0 auto; }
+  & dl > div { display: contents; }
+  & dd { text-align: right; font-variant-numeric: tabular-nums; }
+  & .sum { font-weight: 700; font-size: 1.05rem; padding-top: .35rem; border-top: 1px solid #1c1420; }
+  & footer { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin-top: 2.5rem; color: #4b4050; }
+  & .sign { text-align: right; & span { display: block; margin-top: 3rem; } }
+}
+@page { size: A4; margin: 14mm; }
+@media print { .bill { padding: 0; } .noprint { display: none !important; } }
+@media screen and (max-width: 40rem) { .bill .wide { overflow-x: auto; margin-inline: -1.25rem; padding-inline: 1.25rem; } .bill table { min-width: 36rem; } .bill header .right { text-align: left; } }

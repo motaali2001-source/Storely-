@@ -1,3 +1,0 @@
-<% (locals.flashes || []).forEach(function (f) { %>
-<div class="flash flash-<%= f.type %>" role="status"><%- icon(f.type === 'success' ? 'check' : 'alert', 18) %><div><%= f.msg %></div></div>
-<% }) %>

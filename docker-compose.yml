@@ -1,33 +1,58 @@
-# One-command production setup: the app + Caddy (automatic HTTPS for your domain,
-# every store subdomain and every merchant's custom domain).
-#   docker compose up -d --build
+# The whole platform on one server:   docker compose up -d --build
+# Fill in .env first (copy .env.example). Point PLATFORM_DOMAIN and *.PLATFORM_DOMAIN at this server.
 services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: storely
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: storely
+    # Sized for a server with 4 GB of memory. On 8 GB, double the first two.
+    command: postgres -c shared_buffers=1GB -c effective_cache_size=2500MB -c work_mem=16MB -c maintenance_work_mem=256MB -c random_page_cost=1.1 -c jit=off -c max_connections=100 -c wal_compression=on
+    shm_size: 256mb
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U storely"], interval: 5s, timeout: 3s, retries: 20 }
+
+  migrate:
+    build: &build
+      context: .
+      args:
+        APP_URL: "${APP_URL}"
+        PLATFORM_DOMAIN: "${PLATFORM_DOMAIN}"
+        PLATFORM_NAME: "${PLATFORM_NAME:-Storely}"
+        SUPPORT_EMAIL: "${SUPPORT_EMAIL:-support@example.com}"
+        COMPANY_NAME: "${COMPANY_NAME:-}"
+        COMPANY_ADDRESS: "${COMPANY_ADDRESS:-}"
+        COMPANY_STATE: "${COMPANY_STATE:-}"
+        COMPANY_GSTIN: "${COMPANY_GSTIN:-}"
+        COMPANY_PHONE: "${COMPANY_PHONE:-}"
+        COMPANY_OFFICER: "${COMPANY_OFFICER:-}"
+        HAS_ASSISTANT: "${ANTHROPIC_API_KEY:+1}"
+    image: storely
+    command: sh -c "node scripts/migrate.ts && node scripts/seed.ts"
+    env_file: .env
+    environment: &settings
+      DATABASE_URL: postgres://storely:${DB_PASSWORD}@db:5432/storely
+      UPLOAD_DIR: /data/uploads
+    depends_on: { db: { condition: service_healthy } }
+
   app:
-    build: .
+    build: *build
+    image: storely
     restart: unless-stopped
     env_file: .env
-    environment:
-      - NODE_ENV=production
-      - TRUST_PROXY=true
-    volumes:
-      - ./data:/app/data
-      - ./uploads:/app/uploads
+    environment: *settings
+    volumes: ["uploads:/data/uploads"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
 
-  caddy:
+  # HTTPS for the platform, for every brand's free address, and for brands' own domains.
+  web:
     image: caddy:2
     restart: unless-stopped
-    depends_on:
-      - app
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      - ACME_EMAIL=${ACME_EMAIL}
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment: { ACME_EMAIL: "${SUPPORT_EMAIL}" }
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: { app: { condition: service_healthy } }
 
-volumes:
-  caddy_data:
-  caddy_config:
+volumes: { db: {}, uploads: {}, caddy: {} }

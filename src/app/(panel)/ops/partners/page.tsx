@@ -1,0 +1,19 @@
+import { db } from '#core/db.ts'
+import { env } from '#core/env.ts'
+import { date, money, moneyRound, phone10, plural } from '#core/format.ts'
+import { partnerLink, type Partner } from '#core/platform.ts'
+import { paidPartner, putPartner } from '#admin/actions/platform.ts'
+import { PartnerForm } from '#admin/ops-forms.tsx'
+import { CopyBox, Dialog, Do } from '#ui/client.tsx'
+import { Badge, Head, None, Panel } from '#ui/kit.tsx'
+import { ops } from '#web/session.ts'
+export const metadata = { title: 'Partners' }
+type Row = Partner & { stores: number; paying: number; earned: number; open: number; last: number }
+export default async function Partners() {
+  await ops()
+  const [rows, log] = await Promise.all([db<Row[]>`select r.*, (select count(*)::int from stores where partner_id = r.id) as stores, (select count(*)::int from stores where partner_id = r.id and renews_at > now()) as paying, coalesce(e.earned, 0)::bigint as earned, coalesce(e.open, 0)::bigint as open, coalesce(e.last, 0) as last from partners r left join lateral (select sum(amount) as earned, sum(amount) filter (where paid_at is null) as open, max(id) as last from partner_earnings where partner_id = r.id) e on true order by r.active desc, coalesce(e.open, 0) desc, r.name`,
+    db<{ id: number; name: string; store_name: string; amount: number; created_at: Date; paid_at: Date | null }[]>`select e.id, r.name, e.store_name, e.amount, e.created_at, e.paid_at from partner_earnings e join partners r on r.id = e.partner_id order by e.id desc limit 15`])
+  return <div className="main slim"><Head title="Partners" sub="Agencies, designers and friends who bring you stores and earn a share"><PartnerForm action={putPartner.bind(null, null)} /></Head><div className="stack"><section className="panel">{rows.length ? <ul style={{ padding: '.25rem 1.1rem' }}>{rows.map((r) => <li key={r.id} className="line acts"><div><b className="strong">{r.name}</b>{!r.active && <> <Badge>Off</Badge></>}<p className="mute">{r.share_bps / 100}% of what a store pays, for {plural(r.months, 'month')}</p><p>{plural(r.stores, 'store')}{r.stores > 0 && `, ${r.paying} paying`}. {Number(r.earned) ? `Earned ${moneyRound(Number(r.earned))} so far` : 'Nothing earned yet'}{Number(r.open) > 0 && <>, <b className="strong">{money(Number(r.open))} to pay</b></>}.</p></div>
+      <span className="rowx" style={{ '--gap': '.35rem', justifyContent: 'flex-end' } as any}>{Number(r.open) > 0 && <Do action={paidPartner.bind(null, r.id, r.last)} className="b sm pri" confirm={`Have you paid ${r.name} ${money(Number(r.open))}?`}>Mark as paid</Do>}<Dialog label="Links" className="b sm" title={`Links for ${r.name}`}><div className="stack"><CopyBox label="They share this" text={`${env.appUrl}/signup?ref=${r.code}`} /><p className="mute small">Every store opened through it counts for them, also when the visitor looks around first.</p><CopyBox label="They see their stores and earnings here" text={partnerLink(r.id)} /><p className="mute small">Private to them. It opens without a password, so send it to them only.</p></div></Dialog><PartnerForm action={putPartner.bind(null, r.id)} partner={{ ...r, phone: phone10(r.phone) }} /></span></li>)}</ul> : <None icon="people" title="No partners yet">Give someone their own link. When a store they bring pays for a plan, their share is written down here.</None>}</section>
+    {log.length > 0 && <Panel title="Latest earnings" flush><div className="tw" style={{ paddingTop: '.4rem' }}><table className="tbl"><tbody>{log.map((e) => <tr key={e.id}><td><b className="strong">{e.name}</b><div className="mute small">from {e.store_name}</div></td><td className="mute xs">{date(e.created_at)}</td><td>{e.paid_at ? <span className="mute">Paid {date(e.paid_at)}</span> : <Badge tone="warn">To pay</Badge>}</td><td className="num strong">{money(e.amount)}</td></tr>)}</tbody></table></div></Panel>}</div></div>
+}

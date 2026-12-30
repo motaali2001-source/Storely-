@@ -1,9 +1,0 @@
-<div class="page-head"><div><h1>Create a store</h1><div class="sub">Each store gets its own products, orders, payments and address.</div></div></div>
-<section class="panel" style="max-width:560px">
-  <form class="panel-body" method="post" action="/admin/stores/new">
-    <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <% if (error) { %><div class="flash flash-error"><%- icon('alert', 18) %><div><%= error %></div></div><% } %>
-    <div class="field"><label for="name">Store name</label><input id="name" name="name" required placeholder="e.g. Kesari Sarees" autofocus></div>
-    <button class="btn btn-primary" type="submit">Create store</button>
-  </form>
-</section>
